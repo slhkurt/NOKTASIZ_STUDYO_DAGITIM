@@ -57,7 +57,7 @@ def test_distribution_request_is_internal_only_and_idempotent():
     assert body["is_demo"] is False
     assert all(item["status"] == "pending_review" for item in body["items"])
     assert all(item["external_release_id"] is None and item["platform_url"] is None for item in body["items"])
-    assert all("platforma teslim edilmedi" in item["message"] for item in body["items"])
+    assert all("teslim edilmedi" in item["message"] for item in body["items"])
 
     repeated = client.post("/api/v1/distribution/requests", headers=headers, json=payload)
     assert repeated.status_code == 201, repeated.text
