@@ -21,6 +21,8 @@ from app.models.revenue_report import RevenueReport
 from app.models.revenue_report_item import RevenueReportItem
 from app.models.royalty_calculation import RoyaltyCalculation
 from app.models.royalty_calculation_item import RoyaltyCalculationItem
+from app.models.royalty_calculation_split import RoyaltyCalculationSplit
+from app.models.song_royalty_split import SongRoyaltySplit
 from app.models.song import Song
 from app.models.user import User
 from app.schemas.analytics import MetricImportJobResponse, RevenueReportResponse, RoyaltyCalculationResponse
@@ -336,6 +338,33 @@ def _serialize_royalty_calculation(db: Session, calculation: RoyaltyCalculation)
         bucket["gross_revenue"] += row.gross_revenue
         bucket["commission_amount"] += row.commission_amount
         bucket["artist_share_amount"] += row.artist_share_amount
+    item_payloads = []
+    for row in rows:
+        split_rows = db.scalars(
+            select(RoyaltyCalculationSplit)
+            .where(RoyaltyCalculationSplit.calculation_item_id == row.id)
+            .order_by(RoyaltyCalculationSplit.id)
+        ).all()
+        split_total = sum((Decimal(split.amount) for split in split_rows), Decimal("0.000000"))
+        item_payloads.append({
+            "id": row.id,
+            "song_id": row.song_id,
+            "metric_date": row.metric_date,
+            "streams": row.streams,
+            "gross_revenue": str(row.gross_revenue),
+            "commission_amount": str(row.commission_amount),
+            "artist_share_amount": str(row.artist_share_amount),
+            "catalog_owner_amount": str((Decimal(row.artist_share_amount) - split_total).quantize(Decimal("0.000001"))),
+            "currency": row.currency,
+            "splits": [{
+                "beneficiary_name": split.beneficiary_name,
+                "role": split.role,
+                "share_bps": split.share_bps,
+                "share_percent": f"{split.share_bps / 100:.2f}",
+                "amount": str(split.amount),
+                "currency": split.currency,
+            } for split in split_rows],
+        })
     return {
         "id": calculation.id,
         "report_id": report.id,
@@ -355,19 +384,7 @@ def _serialize_royalty_calculation(db: Session, calculation: RoyaltyCalculation)
             }
             for _currency, bucket in sorted(totals.items())
         ],
-        "items": [
-            {
-                "id": row.id,
-                "song_id": row.song_id,
-                "metric_date": row.metric_date,
-                "streams": row.streams,
-                "gross_revenue": str(row.gross_revenue),
-                "commission_amount": str(row.commission_amount),
-                "artist_share_amount": str(row.artist_share_amount),
-                "currency": row.currency,
-            }
-            for row in rows
-        ],
+        "items": item_payloads,
     }
 
 
@@ -440,19 +457,34 @@ def calculate_report_royalties(report_id: int, db: Session = Depends(get_db), us
         gross = Decimal(item.gross_revenue)
         commission = (gross * rate).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
         artist_share = gross - commission
-        db.add(
-            RoyaltyCalculationItem(
-                calculation_id=calculation.id,
-                report_item_id=item.id,
-                song_id=item.song_id,
-                metric_date=item.metric_date,
-                streams=item.streams,
-                gross_revenue=gross,
-                commission_amount=commission,
-                artist_share_amount=artist_share,
-                currency=item.currency,
-            )
+        calculation_item = RoyaltyCalculationItem(
+            calculation_id=calculation.id,
+            report_item_id=item.id,
+            song_id=item.song_id,
+            metric_date=item.metric_date,
+            streams=item.streams,
+            gross_revenue=gross,
+            commission_amount=commission,
+            artist_share_amount=artist_share,
+            currency=item.currency,
         )
+        db.add(calculation_item)
+        db.flush()
+        splits = db.scalars(
+            select(SongRoyaltySplit)
+            .where(SongRoyaltySplit.song_id == item.song_id)
+            .order_by(SongRoyaltySplit.id)
+        ).all()
+        for split in splits:
+            split_amount = (artist_share * Decimal(split.share_bps) / Decimal(10000)).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+            db.add(RoyaltyCalculationSplit(
+                calculation_item_id=calculation_item.id,
+                beneficiary_name=split.beneficiary_name,
+                role=split.role,
+                share_bps=split.share_bps,
+                amount=split_amount,
+                currency=item.currency,
+            ))
     try:
         db.commit()
     except IntegrityError:
