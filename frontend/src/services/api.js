@@ -4,7 +4,8 @@ const api = axios.create({
   timeout: 30000,
   withCredentials: true,
 });
-let accessToken = null;\nlet refreshPromise = null;
+let accessToken = null;
+let refreshPromise = null;
 export function setAccessToken(token) { accessToken = token || null; }
 api.interceptors.request.use((config) => {
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
