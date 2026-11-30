@@ -29,6 +29,6 @@ from app.models.email_action_token import EmailActionToken
 from app.models.catalog_identifier import CatalogIdentifier
 from app.models.distribution_job import DistributionJob
 
-__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog", "SmartLink", "SmartLinkDestination", "SmartLinkClick", "RoyaltyCalculation", "RoyaltyCalculationItem", "EmailActionToken", "CatalogIdentifier", "DistributionJob"]
+__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog", "SmartLink", "SmartLinkDestination", "SmartLinkClick", "RoyaltyCalculation", "RoyaltyCalculationItem", "EmailActionToken", "CatalogIdentifier", "DistributionJob", "SongRightsHistory"]
 
 from app.models.song_rights_history import SongRightsHistory
