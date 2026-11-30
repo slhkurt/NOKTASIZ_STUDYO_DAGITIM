@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2, Link2 as LinkIcon } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, getPublicSmartLink, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -39,7 +39,7 @@ function Studio({user,onLogout}){
  const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
  const [validation,setValidation]=useState(null);
  const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]);
- const [reportFile,setReportFile]=useState(null),[reportPlatform,setReportPlatform]=useState("spotify"),[analyticsOverview,setAnalyticsOverview]=useState(null),[importJob,setImportJob]=useState(null),[importJobs,setImportJobs]=useState([]);
+ const [reportFile,setReportFile]=useState(null),[reportPlatform,setReportPlatform]=useState("spotify"),[analyticsOverview,setAnalyticsOverview]=useState(null),[importJob,setImportJob]=useState(null),[importJobs,setImportJobs]=useState([]),[revenueReports,setRevenueReports]=useState([]),[royaltyCalculations,setRoyaltyCalculations]=useState([]);
  const [artistProfiles,setArtistProfiles]=useState([]),[profilePlatform,setProfilePlatform]=useState("spotify"),[profileUrl,setProfileUrl]=useState("");
  const [seoPlan,setSeoPlan]=useState(null),[seoLanguage,setSeoLanguage]=useState("tr");
  const [smartLinks,setSmartLinks]=useState([]),[smartDestinations,setSmartDestinations]=useState({spotify:"",apple_music:"",youtube_music:"",tiktok:"",meta:""});
@@ -51,7 +51,7 @@ function Studio({user,onLogout}){
    setSelectedArtist(current=>current||String(a[0]?.id||""));
    setSelectedSong(current=>current||String(s[0]?.id||""));
  }
- useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));listDistributionRequests().then(setDistributionRequests).catch(()=>{});getAnalyticsOverview().then(setAnalyticsOverview).catch(()=>{});listAnalyticsImports().then(setImportJobs).catch(()=>{});listArtistProfiles().then(setArtistProfiles).catch(()=>{});listSmartLinks().then(setSmartLinks).catch(()=>{});},[]);
+ useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));listDistributionRequests().then(setDistributionRequests).catch(()=>{});getAnalyticsOverview().then(setAnalyticsOverview).catch(()=>{});listAnalyticsImports().then(setImportJobs).catch(()=>{});listRevenueReports().then(setRevenueReports).catch(()=>{});listRoyaltyCalculations().then(setRoyaltyCalculations).catch(()=>{});listArtistProfiles().then(setArtistProfiles).catch(()=>{});listSmartLinks().then(setSmartLinks).catch(()=>{});},[]);
  useEffect(()=>{
   if(!selectedSong){setAssets([]);setValidation(null);return;}
   listSongAssets(selectedSong).then(setAssets).catch(()=>setAssets([]));
@@ -122,7 +122,7 @@ function Studio({user,onLogout}){
  }
  async function importReport(){
   if(!reportFile)return;setBusy(true);setError("");setNotice("");
-  try{const job=await uploadAnalyticsReport(reportPlatform,reportFile);setImportJob(job);setReportFile(null);setAnalyticsOverview(await getAnalyticsOverview());setImportJobs(await listAnalyticsImports());setNotice("Rapor içe aktarma işlemi tamamlandı. Satır sonuçlarını kontrol et.");}
+  try{const job=await uploadAnalyticsReport(reportPlatform,reportFile);setImportJob(job);setReportFile(null);setAnalyticsOverview(await getAnalyticsOverview());setImportJobs(await listAnalyticsImports());setRevenueReports(await listRevenueReports());setNotice("Rapor içe aktarma işlemi tamamlandı. Satır sonuçlarını kontrol et.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
  async function calculateRoyalties(reportId){
