@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, token_digest, verify_password
 from app.database.session import get_db
+from app.api.deps import get_current_user
 from app.models.user import User, UserSession
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 
@@ -78,5 +79,5 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     return response
 
 @router.get("/me", response_model=UserResponse)
-def me(user: User = Depends(__import__("app.api.deps", fromlist=["get_current_user"]).get_current_user)):
+def me(user: User = Depends(get_current_user)):
     return user
