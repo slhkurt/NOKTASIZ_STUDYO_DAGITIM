@@ -58,9 +58,9 @@ def build_ern_draft(*, song, artist, album=None, audio=None, cover=None,
     contributor_role_codes = {
         "composer": "Composer",
         "lyricist": "Lyricist",
-        "producer": "Producer",
-        "performer": "MainArtist",
-        "featuring": "FeaturedArtist",
+        "producer": "StudioProducer",
+        "performer": "Performer",
+        "featuring": "Performer",
         "arranger": "Arranger",
         "remixer": "Remixer",
     }
@@ -87,6 +87,8 @@ def build_ern_draft(*, song, artist, album=None, audio=None, cover=None,
         _add(credit, "ContributorPartyReference", party_ref)
         role = ET.SubElement(credit, _tag("Role"))
         _add(role, "Value", role_code)
+        if contributors[sequence_number - 1].role == "featuring":
+            _add(credit, "HasMadeFeaturedContribution", "true")
     if audio:
         tech = ET.SubElement(sound, _tag("TechnicalDetails"))
         _add(tech, "TechnicalResourceDetailsReference", "T1")
