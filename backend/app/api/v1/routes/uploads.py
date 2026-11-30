@@ -2,7 +2,8 @@ import hashlib
 import os
 import tempfile
 from pathlib import Path
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status\nfrom fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
 from mutagen import File as MutagenFile
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy import select
