@@ -235,6 +235,15 @@ function Studio({user,onLogout}){
     {seoPlan.contents.map(item=><article className="seo-content" key={item.id}><div><strong>{item.channel.toUpperCase()} · {item.content_type}</strong><div className="seo-actions"><button type="button" className="text-button" onClick={()=>copyText(item.body)}>Kopyala</button><button type="button" className="text-button" disabled={busy} onClick={()=>saveSeoContent(item.id,item.body)}>Kaydet</button></div></div><textarea rows="4" value={item.body} onChange={e=>setSeoPlan(prev=>({...prev,contents:prev.contents.map(c=>c.id===item.id?{...c,body:e.target.value}:c)}))}/></article>)}
    </div>}
   </section>
+
+  <section className="panel smart-link-panel">
+   <div className="panel-heading"><div><span className="step">08</span><h2>Smart Link & QR</h2></div><LinkIcon/></div>
+   <p className="muted distribution-note">Seçili şarkı için tek paylaşım bağlantısı oluştur. En az bir geçerli platform bağlantısı ekle.</p>
+   <div className="smart-destinations">{[["spotify","Spotify"],["apple_music","Apple Music"],["youtube_music","YouTube Music"],["tiktok","TikTok"],["meta","Instagram / Facebook"]].map(([code,label])=><label key={code}>{label}<input type="url" placeholder="https://" value={smartDestinations[code]} onChange={e=>setSmartDestinations({...smartDestinations,[code]:e.target.value})}/></label>)}</div>
+   <button className="primary-button" disabled={busy||!selected} onClick={makeSmartLink}>Smart Link oluştur</button>
+   <div className="smart-link-list">{smartLinks.filter(link=>String(link.song_id)===String(selectedSong)).map(link=><article className="smart-link-row" key={link.id}><div><strong>{link.public_url}</strong><small>{link.click_count} tıklama · {link.destinations.length} platform</small><button type="button" className="text-button" onClick={()=>copyText(link.public_url)}>Bağlantıyı kopyala</button></div><img src={(import.meta.env.VITE_API_BASE_URL||"http://localhost:8000/api/v1")+"/smart-links/public/"+link.slug+"/qr"} alt="Smart Link QR kodu"/></article>)}</div>
+   <p className="distribution-disclaimer">Tıklama sayısı yönlendirme endpoint'inde kaydedilir. Pre-Save, platforma özel izinli entegrasyon olmadan etkinleştirilmez.</p>
+  </section>
   <section className="panel analytics-panel">
    <div className="panel-heading"><div><span className="step">05</span><h2>Dinlenme ve gelir raporları</h2></div><Activity/></div>
    <p className="muted distribution-note">Dağıtım ortağından aldığın CSV veya XLSX raporunu içe aktar. Şarkılar ISRC koduyla eşleştirilir.</p>
