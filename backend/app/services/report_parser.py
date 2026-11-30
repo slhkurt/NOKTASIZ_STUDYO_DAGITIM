@@ -78,7 +78,7 @@ def parse_streams(value) -> int:
 
 def parse_revenue(value) -> Decimal:
     amount = Decimal(str(value).strip())
-    if not amount.is_finite() or amount < 0:
+    if not amount.is_finite() or amount < 0 or amount.adjusted() > 11:
         raise ValueError("Gelir negatif olmayan geçerli bir sayı olmalıdır.")
     return amount.quantize(Decimal("0.000001"))
 
