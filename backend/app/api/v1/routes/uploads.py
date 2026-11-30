@@ -2,7 +2,7 @@ import hashlib
 import os
 import tempfile
 from pathlib import Path
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status\nfrom fastapi.responses import FileResponse
 from mutagen import File as MutagenFile
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy import select
@@ -101,7 +101,7 @@ async def upload_cover(song_id: int = Form(...), file: UploadFile = File(...), d
     extension = Path(file.filename or "").suffix.lower()
     if extension not in {".jpg", ".jpeg", ".png"}:
         raise HTTPException(status_code=415, detail="Kapak için JPG, JPEG veya PNG dosyası yükleyin.")
-    temporary = Path(tempfile.mkstemp(prefix="noktasiz-cover-")[1])
+    fd, temporary_name = tempfile.mkstemp(prefix="noktasiz-cover-")\n    os.close(fd)\n    temporary = Path(temporary_name)
     try:
         size, _raw_digest, _header = await save_upload_stream(file, temporary, settings.max_cover_upload_bytes)
         try:
@@ -131,3 +131,20 @@ async def upload_cover(song_id: int = Form(...), file: UploadFile = File(...), d
         raise
     finally:
         temporary.unlink(missing_ok=True)
+
+@router.get("/songs/{song_id}/assets")
+def list_song_assets(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    owned_song(db, song_id, user)
+    assets = db.scalars(select(SongAsset).where(SongAsset.song_id == song_id).order_by(SongAsset.kind))
+    return [{"id": item.id, "kind": item.kind, "filename": item.original_filename, "mime_type": item.mime_type, "size_bytes": item.size_bytes, "sha256": item.sha256, "duration_seconds": item.duration_seconds, "bitrate": item.bitrate, "sample_rate": item.sample_rate, "channels": item.channels, "width": item.width, "height": item.height, "download_url": f"/api/v1/uploads/assets/{item.id}/file"} for item in assets]
+
+@router.get("/assets/{asset_id}/file")
+def download_song_asset(asset_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    asset = db.scalar(select(SongAsset).join(Song, SongAsset.song_id == Song.id).join(Artist, Song.artist_id == Artist.id).where(SongAsset.id == asset_id, Artist.user_id == user.id))
+    if not asset:
+        raise HTTPException(status_code=404, detail="Dosya bulunamadı.")
+    root = Path(settings.media_storage_path).resolve()
+    path = (root / asset.storage_key).resolve()
+    if root not in path.parents or not path.is_file():
+        raise HTTPException(status_code=404, detail="Depolanan dosya bulunamadı.")
+    return FileResponse(path, media_type=asset.mime_type, filename=asset.original_filename)
