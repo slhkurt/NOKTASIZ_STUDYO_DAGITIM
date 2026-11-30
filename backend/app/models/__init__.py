@@ -34,4 +34,5 @@ __all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongC
 from app.models.song_rights_history import SongRightsHistory
 
 from app.models.song_royalty_split import SongRoyaltySplit
-from app.models.royalty_calculation_split import RoyaltyCalculationSplit\nfrom app.models.royalty_split_invitation import RoyaltySplitInvitation
+from app.models.royalty_calculation_split import RoyaltyCalculationSplit
+from app.models.royalty_split_invitation import RoyaltySplitInvitation
