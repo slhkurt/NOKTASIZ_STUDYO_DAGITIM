@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2 } from "lucide-react";
-import { createArtist, createSong, listArtists, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, setAccessToken, uploadSongAsset } from "./services/api";
+import { acceptSongRights, createArtist, createSong, getSongRights, listArtists, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, setAccessToken, updateSong, uploadSongAsset, validateSongMetadata } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -35,6 +35,9 @@ function AuthScreen({ onAuthenticated }) {
 function Studio({user,onLogout}){
  const [artists,setArtists]=useState([]),[songs,setSongs]=useState([]),[selectedArtist,setSelectedArtist]=useState(""),[selectedSong,setSelectedSong]=useState("");
  const [assets,setAssets]=useState([]),[artistName,setArtistName]=useState(""),[songTitle,setSongTitle]=useState("");
+ const [metadata,setMetadata]=useState({title:"",alternate_title:"",genre:"",subgenre:"",language:"tr",release_date:"",composer:"",lyricist:"",producer:"",label:"",copyright_owner:"",phonogram_copyright:"",copyright_notice:"",version:"",lyrics:"",explicit:false});
+ const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
+ const [validation,setValidation]=useState(null);
  const [audio,setAudio]=useState(null),[cover,setCover]=useState(null),[audioProgress,setAudioProgress]=useState(0),[coverProgress,setCoverProgress]=useState(0);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
  async function load(){
@@ -44,7 +47,14 @@ function Studio({user,onLogout}){
    setSelectedSong(current=>current||String(s[0]?.id||""));
  }
  useEffect(()=>{load().catch(e=>setError(explain(e)));},[]);
- useEffect(()=>{if(selectedSong)listSongAssets(selectedSong).then(setAssets).catch(()=>setAssets([]));else setAssets([]);},[selectedSong]);
+ useEffect(()=>{
+  if(!selectedSong){setAssets([]);setValidation(null);return;}
+  listSongAssets(selectedSong).then(setAssets).catch(()=>setAssets([]));
+  const current=songs.find(s=>String(s.id)===String(selectedSong));
+  if(current)setMetadata({title:current.title||"",alternate_title:current.alternate_title||"",genre:current.genre||"",subgenre:current.subgenre||"",language:current.language||"tr",release_date:current.release_date||"",composer:current.composer||"",lyricist:current.lyricist||"",producer:current.producer||"",label:current.label||"",copyright_owner:current.copyright_owner||"",phonogram_copyright:current.phonogram_copyright||"",copyright_notice:current.copyright_notice||"",version:current.version||"",lyrics:current.lyrics||"",explicit:!!current.explicit});
+  getSongRights(selectedSong).then(()=>setRights({owner_confirmation:true,distribution_permission:true,samples_cleared:true,beats_licensed:true})).catch(()=>setRights({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false}));
+  setValidation(null);
+ },[selectedSong,songs]);
  const selected=useMemo(()=>songs.find(s=>String(s.id)===String(selectedSong)),[songs,selectedSong]);
  async function addArtist(e){
   e.preventDefault();setBusy(true);setError("");setNotice("");
@@ -54,6 +64,21 @@ function Studio({user,onLogout}){
  async function addSong(e){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   try{const s=await createSong({artist_id:Number(selectedArtist),title:songTitle});setSongTitle("");await load();setSelectedSong(String(s.id));setNotice("Şarkı taslağı oluşturuldu. Şimdi master ve kapak dosyalarını yükleyebilirsin.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function saveMetadata(e){
+  e.preventDefault();if(!selectedSong)return;setBusy(true);setError("");setNotice("");
+  try{const saved=await updateSong(selectedSong,metadata);setSongs(prev=>prev.map(s=>s.id===saved.id?saved:s));setNotice("Şarkı metadata bilgileri kaydedildi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function saveRights(){
+  if(!selectedSong)return;setBusy(true);setError("");setNotice("");
+  try{await acceptSongRights(selectedSong,{...rights,contract_version:"draft-0.1"});setNotice("Telif beyanı kaydedildi. Bu kayıt hukuki belge incelemesinin yerine geçmez.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function checkMetadata(){
+  if(!selectedSong)return;setBusy(true);setError("");
+  try{setValidation(await validateSongMetadata(selectedSong));}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
  async function sendFile(kind,file){
@@ -68,7 +93,7 @@ function Studio({user,onLogout}){
  const assetByKind=Object.fromEntries(assets.map(a=>[a.kind,a]));
  return <div className="studio">
   <header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Disc3 size={22}/></span><span>NOKTASIZ <b>STÜDYO</b></span></a><div className="user-menu"><span>{user?.email}</span><button className="icon-button" onClick={onLogout} title="Çıkış yap"><LogOut size={17}/></button></div></header>
-  <section className="welcome"><div><p className="eyebrow">SANATÇI ÇALIŞMA ALANI · 0.4</p><h1>Stüdyona hoş geldin.</h1><p className="muted">Sanatçı profillerini, şarkı taslaklarını ve master dosyalarını yönet.</p></div><span className="live-chip"><i/> GÜVENLİ DOSYA ALTYAPISI</span></section>
+  <section className="welcome"><div><p className="eyebrow">SANATÇI ÇALIŞMA ALANI · 0.5</p><h1>Stüdyona hoş geldin.</h1><p className="muted">Sanatçı profillerini, şarkı taslaklarını ve master dosyalarını yönet.</p></div><span className="live-chip"><i/> GÜVENLİ DOSYA ALTYAPISI</span></section>
   {error&&<div className="alert alert-error">{error}</div>}{notice&&<div className="alert alert-success"><CheckCircle2 size={17}/>{notice}</div>}
   <div className="workspace-grid">
    <section className="panel"><div className="panel-heading"><div><span className="step">01</span><h2>Sanatçı profili</h2></div><Music2/></div>
