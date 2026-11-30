@@ -108,6 +108,12 @@ class ContributorCreate(BaseModel):
     role: Literal["composer", "lyricist", "producer", "performer", "featuring", "arranger", "remixer"]
     sort_order: int = Field(default=0, ge=0, le=1000)
 
+class ContributorUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    role: Literal["composer", "lyricist", "producer", "performer", "featuring", "arranger", "remixer"] | None = None
+    sort_order: int | None = Field(default=None, ge=0, le=1000)
+
+
 class ContributorResponse(BaseModel):
     id: int
     song_id: int
