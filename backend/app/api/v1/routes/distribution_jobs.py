@@ -74,6 +74,7 @@ def requeue_distribution_job(request_id: int, job_id: int, db: Session = Depends
     previous_status = job.status
     job.status = "queued_for_preflight"
     job.last_error = None
+    job.attempt_count = 0
     job.next_attempt_at = None
     job.updated_at = datetime.now(timezone.utc)
     db.add(DistributionEvent(
