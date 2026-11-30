@@ -12,7 +12,7 @@
 - Stale jobs left in `processing` for more than ten minutes can be reclaimed by another worker.
 
 ## DDEX schema setup
-The current DDEX ERN publication is 4.3.2. DDEX publishes the message XSD and the Allowed Value Sets (AVS) XSD; the message schema imports AVS. Use the official DDEX ERN Part 1 reference material to obtain the correct schema bundle under the applicable DDEX Implementation Licence.
+The current DDEX ERN publication is 4.3.2 and its published Allowed Value Sets version is 6. DDEX publishes the message XSD and the Allowed Value Sets (AVS) XSD; the message schema imports AVS. Use the official DDEX ERN Part 1 reference material to obtain the correct schema bundle under the applicable DDEX Implementation Licence.
 
 Official references:
 - ERN overview and latest version: https://kb.ddex.net/implementing-each-standard/electronic-release-notification-message-suite-%28ern%29/
