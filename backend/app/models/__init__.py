@@ -23,5 +23,7 @@ from app.models.ai_generation_log import AIGenerationLog
 from app.models.smart_link import SmartLink
 from app.models.smart_link_destination import SmartLinkDestination
 from app.models.smart_link_click import SmartLinkClick
+from app.models.royalty_calculation import RoyaltyCalculation
+from app.models.royalty_calculation_item import RoyaltyCalculationItem
 
-__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog", "SmartLink", "SmartLinkDestination", "SmartLinkClick"]
+__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog", "SmartLink", "SmartLinkDestination", "SmartLinkClick", "RoyaltyCalculation", "RoyaltyCalculationItem"]
