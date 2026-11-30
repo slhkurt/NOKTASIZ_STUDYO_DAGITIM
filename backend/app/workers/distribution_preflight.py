@@ -20,6 +20,7 @@ from app.models.distribution_item import DistributionItem
 from app.models.distribution_request import DistributionRequest
 from app.models.song_asset import SongAsset
 from app.models.song import Song
+from app.models.song_contributor import SongContributor
 from app.services.ddex_ern import build_ern_draft
 from app.services.ddex_validation import validate_ern_xml
 from app.api.v1.routes.delivery_engine import _readiness
@@ -76,12 +77,14 @@ def process_one_job() -> bool:
         artist = db.get(Artist, song.artist_id)
         album = db.get(Album, song.album_id) if song.album_id else None
         assets = db.scalars(select(SongAsset).where(SongAsset.song_id == song.id)).all()
+        contributors = db.scalars(select(SongContributor).where(SongContributor.song_id == song.id).order_by(SongContributor.sort_order, SongContributor.id)).all()
         by_kind = {asset.kind: asset for asset in assets}
         xml = build_ern_draft(
             song=song, artist=artist, album=album,
             audio=by_kind.get("audio"), cover=by_kind.get("cover"),
             message_id=f"noktasiz-job-{job.id}-request-{request.id}",
             avs_version_id=settings.ddex_ern_avs_version,
+            contributors=contributors,
         )
         result = validate_ern_xml(xml, settings.ddex_ern_xsd_path)
         if result["status"] == "schema_not_configured" or result["status"] == "schema_file_missing":

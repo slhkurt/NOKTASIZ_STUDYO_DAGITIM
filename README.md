@@ -34,7 +34,11 @@ Production Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTIO
 - PATCH /api/v1/songs/{song_id}
 - POST /api/v1/songs/albums
 - POST /api/v1/songs/{song_id}/contributors
+- PATCH /api/v1/songs/{song_id}/contributors/{contributor_id}
+- DELETE /api/v1/songs/{song_id}/contributors/{contributor_id}
+- GET /api/v1/songs/{song_id}/contributors
 - POST /api/v1/songs/{song_id}/rights
+- GET /api/v1/songs/{song_id}/rights/history
 - GET /api/v1/songs/{song_id}/metadata/validate
 - GET /api/v1/songs/{song_id}/metadata/versions
 - POST /api/v1/uploads/audio
@@ -103,3 +107,12 @@ Stardust Distro (MIT lisanslı, Vue/Firebase tabanlı) referans proje olarak inc
 
 ## Bilinen sınırlar
 0.6 iç inceleme talebi gerçek platform teslimatı değildir. Yetkili dağıtım ortağı ve partner API erişimi bulunmamaktadır. Analitik raporları kullanıcı tarafından sağlanan kaynak dosyalardan gelir; otomatik Spotify/Apple/Meta rapor API bağlantısı yoktur. Dosyalar yerel depolamadadır; üretim için S3, resumable upload ve virüs taraması gerekir. Finansal veriler brüt rapor satırları ve komisyon sonrası tahmini sanatçı payıdır; vergiler, stopaj, işlem masrafları ve ödemeler hesaplanmaz. 1.1 geliştirme komisyon varsayılanı %15'tir ve üretimde imzalı sözleşmeye göre ayarlanmalıdır. SMTP_HOST, SMTP_FROM_EMAIL ve ilgili kimlik bilgileri tanımlanmadan üretim e-postaları gönderilemez. E-posta doğrulama/şifre sıfırlama akışları SMTP yapılandırmasına bağlıdır. Production Docker/Compose altyapısı hazırlanmıştır ancak canlı sunucuya dağıtım yapılmamıştır. Gerçek domain, TLS reverse proxy, SMTP hesabı, yedekleme ve güvenli secret yönetimi operatör tarafından yapılandırılmalıdır. Ürün üretime hazır sertifikasyonu almış değildir.
+
+Detaylı sürüm notları: [Phase 1.9 — Katkıcı kredileri ve hak beyanı geçmişi](docs/PHASE_1_9_CONTRIBUTORS_AND_RIGHTS_HISTORY.md).
+
+## Phase 1.9 — Katkıcı kredileri ve hak beyanı geçmişi
+- Şarkı katkıcılarını ekleme, listeleme, güncelleme ve silme API'leri.
+- Katkıcı kredilerinin iç dağıtım manifestine ve ERN taslağındaki SoundRecording Contributor referanslarına aktarılması.
+- Her telif/dağıtım beyanı kabulünde değiştirilemeyen yeni bir geçmiş kaydı oluşturulması.
+- Sanatçı panelinde katkıcı yönetimi ve son hak beyanlarının görüntülenmesi.
+- Bu veriler ERN 4.3.2 taslağına aktarılır; XSD ve hedef DSP yayın profili uygunluğu ayrıca doğrulanmalıdır.

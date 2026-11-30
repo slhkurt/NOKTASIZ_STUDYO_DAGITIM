@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2, Link2 as LinkIcon } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getDDEXSchemaStatus, requeueDistributionJob, getReleaseReadiness, getDistributionPackage, getDDEXErnDraft, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, registerSongIsrc, listSongIdentifiers, listDistributionJobs, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getDDEXSchemaStatus, requeueDistributionJob, getReleaseReadiness, getDistributionPackage, getDDEXErnDraft, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, registerSongIsrc, listSongIdentifiers, listDistributionJobs, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata, listSongContributors, createSongContributor, updateSongContributor, deleteSongContributor, getSongRightsHistory } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -86,6 +86,7 @@ function Studio({user,onLogout}){
  const [assets,setAssets]=useState([]),[artistName,setArtistName]=useState(""),[songTitle,setSongTitle]=useState("");
  const [metadata,setMetadata]=useState({title:"",alternate_title:"",genre:"",subgenre:"",language:"tr",release_date:"",composer:"",lyricist:"",producer:"",label:"",copyright_owner:"",phonogram_copyright:"",copyright_notice:"",version:"",isrc:"",lyrics:"",explicit:false});
  const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
+ const [contributors,setContributors]=useState([]),[newContributor,setNewContributor]=useState({name:"",role:"performer",sort_order:0}),[rightsHistory,setRightsHistory]=useState([]);
  const [validation,setValidation]=useState(null);
  const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]),[integrationStatus,setIntegrationStatus]=useState(null),[ddexSchemaStatus,setDdexSchemaStatus]=useState(null);
  const [releaseReadiness,setReleaseReadiness]=useState(null);
@@ -109,6 +110,8 @@ function Studio({user,onLogout}){
   const current=songs.find(s=>String(s.id)===String(selectedSong));
   if(current){setMetadata({title:current.title||"",alternate_title:current.alternate_title||"",genre:current.genre||"",subgenre:current.subgenre||"",language:current.language||"tr",release_date:current.release_date||"",composer:current.composer||"",lyricist:current.lyricist||"",producer:current.producer||"",label:current.label||"",copyright_owner:current.copyright_owner||"",phonogram_copyright:current.phonogram_copyright||"",copyright_notice:current.copyright_notice||"",version:current.version||"",isrc:current.isrc||"",lyrics:current.lyrics||"",explicit:!!current.explicit});listSongIdentifiers(current.id).then(setIdentifierHistory).catch(()=>setIdentifierHistory([]));}
   getSongRights(selectedSong).then(()=>setRights({owner_confirmation:true,distribution_permission:true,samples_cleared:true,beats_licensed:true})).catch(()=>setRights({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false}));
+  listSongContributors(selectedSong).then(setContributors).catch(()=>setContributors([]));
+  getSongRightsHistory(selectedSong).then(setRightsHistory).catch(()=>setRightsHistory([]));
   setValidation(null);setReleaseReadiness(null);
  },[selectedSong,songs]);
  const selected=useMemo(()=>songs.find(s=>String(s.id)===String(selectedSong)),[songs,selectedSong]);
@@ -130,6 +133,21 @@ function Studio({user,onLogout}){
  async function saveRights(){
   if(!selectedSong)return;setBusy(true);setError("");setNotice("");
   try{await acceptSongRights(selectedSong,{...rights,contract_version:"draft-0.1"});setNotice("Telif beyanı kaydedildi. Bu kayıt hukuki belge incelemesinin yerine geçmez.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function addContributor(e){
+  e.preventDefault();if(!selectedSong||!newContributor.name.trim())return;setBusy(true);setError("");setNotice("");
+  try{await createSongContributor(selectedSong,{...newContributor,name:newContributor.name.trim()});setContributors(await listSongContributors(selectedSong));setNewContributor({name:"",role:"performer",sort_order:0});setNotice("Katkıcı kredisi eklendi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function saveContributor(item){
+  setBusy(true);setError("");setNotice("");
+  try{await updateSongContributor(selectedSong,item.id,{name:item.name.trim(),role:item.role,sort_order:item.sort_order});setContributors(await listSongContributors(selectedSong));setNotice("Katkıcı bilgisi güncellendi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function removeContributor(id){
+  setBusy(true);setError("");setNotice("");
+  try{await deleteSongContributor(selectedSong,id);setContributors(await listSongContributors(selectedSong));setNotice("Katkıcı kaydı silindi.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
  async function checkMetadata(){
@@ -283,6 +301,25 @@ function Studio({user,onLogout}){
       <label className="rights-check"><input type="checkbox" checked={rights.beats_licensed} onChange={e=>setRights({...rights,beats_licensed:e.target.checked})}/> Kullanılan beat ve altyapı lisanslarının dağıtıma izin verdiğini onaylarım.</label>
       <button type="button" className="secondary-button" disabled={busy||!Object.values(rights).every(Boolean)} onClick={saveRights}>Beyanları onayla ve kaydet</button>
      </div>
+     <section className="credits-box">
+      <div className="metadata-title"><div><h3>Katkıcı ve eser kredileri</h3><p>Besteci, söz yazarı, prodüktör ve sanatçı katkılarını ayrı ayrı kaydet.</p></div><span className="credits-count">{contributors.length} kayıt</span></div>
+      <form className="contributor-add" onSubmit={addContributor}>
+       <input aria-label="Katkıcı adı" placeholder="Katkıcının adı / sahne adı" maxLength="160" value={newContributor.name} onChange={e=>setNewContributor({...newContributor,name:e.target.value})} required/>
+       <select aria-label="Katkı rolü" value={newContributor.role} onChange={e=>setNewContributor({...newContributor,role:e.target.value})}>
+        <option value="performer">Ana sanatçı / yorumcu</option><option value="featuring">Konuk sanatçı</option><option value="composer">Besteci</option><option value="lyricist">Söz yazarı</option><option value="producer">Prodüktör</option><option value="arranger">Aranjör</option><option value="remixer">Remixer</option>
+       </select><button className="secondary-button" disabled={busy}>Katkıcı ekle</button>
+      </form>
+      {contributors.length===0?<p className="helper">Henüz ayrı katkıcı kredisi eklenmedi. Üstteki metadata alanlarıyla birlikte burada da kredi kaydı oluşturabilirsin.</p>:contributors.map(item=><div className="contributor-row" key={item.id}>
+       <input aria-label="Katkıcı adı" value={item.name} onChange={e=>setContributors(prev=>prev.map(x=>x.id===item.id?{...x,name:e.target.value}:x))}/>
+       <select aria-label="Katkıcı rolü" value={item.role} onChange={e=>setContributors(prev=>prev.map(x=>x.id===item.id?{...x,role:e.target.value}:x))}>
+        <option value="performer">Ana sanatçı / yorumcu</option><option value="featuring">Konuk sanatçı</option><option value="composer">Besteci</option><option value="lyricist">Söz yazarı</option><option value="producer">Prodüktör</option><option value="arranger">Aranjör</option><option value="remixer">Remixer</option>
+       </select><button type="button" className="text-button" disabled={busy||!item.name.trim()} onClick={()=>saveContributor(item)}>Kaydet</button><button type="button" className="danger-text-button" disabled={busy} onClick={()=>removeContributor(item.id)}>Sil</button>
+      </div>)}
+     </section>
+     <section className="rights-history">
+      <div className="metadata-title"><div><h3>Telif beyanı geçmişi</h3><p>Her onay yeni bir kayıt olarak saklanır; önceki beyanlar değiştirilmez.</p></div></div>
+      {rightsHistory.length===0?<p className="helper">Henüz geçmiş beyan kaydı bulunmuyor.</p>:rightsHistory.slice(0,5).map(item=><div className="rights-history-row" key={item.id}><strong>{item.contract_version}</strong><span>{new Date(item.accepted_at).toLocaleString("tr-TR")}</span><small>Kullanıcı #{item.accepted_by} · Hak, dağıtım, sample ve beat beyanları onaylandı</small></div>)}
+     </section>
      {validation&&<div className="validation-result"><strong>{validation.valid?"Ön doğrulama başarılı":"Eksik metadata alanları var"}</strong><span>{validation.valid?"Temel alanlar tamamlandı. Partner kontrolü ayrıca gereklidir.":validation.missing_fields.join(" · ")}</span></div>}
     </div>
     <div className="upload-grid">

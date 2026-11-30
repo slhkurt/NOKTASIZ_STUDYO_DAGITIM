@@ -12,7 +12,7 @@
 - Stale jobs left in `processing` for more than ten minutes can be reclaimed by another worker.
 
 ## DDEX schema setup
-The current DDEX ERN publication is 4.3.2 and its published Allowed Value Sets version is 6. DDEX publishes the message XSD and the Allowed Value Sets (AVS) XSD; the message schema imports AVS. Use the official DDEX ERN Part 1 reference material to obtain the correct schema bundle under the applicable DDEX Implementation Licence.
+The current DDEX ERN publication is 4.3.2 and its published Allowed Value Sets edition is 11. DDEX publishes the message XSD and the Allowed Value Sets (AVS) XSD; the message schema imports AVS. Use the official DDEX ERN Part 1 reference material to obtain the correct schema bundle under the applicable DDEX Implementation Licence.
 
 Official references:
 - ERN overview and latest version: https://kb.ddex.net/implementing-each-standard/electronic-release-notification-message-suite-%28ern%29/
@@ -24,7 +24,7 @@ Place the downloaded message XSD and its imported AVS XSD files in the local fol
 `ddex-schemas/ern432/`
 
 Set:
-`DDEX_ERN_SCHEMA_VERSION=4.3.2` and `DDEX_ERN_AVS_VERSION=6`
+`DDEX_ERN_SCHEMA_VERSION=4.3.2` and `DDEX_ERN_AVS_VERSION=11`
 `DDEX_ERN_XSD_PATH=/app/ddex-schemas/ern432/release-notification.xsd`
 
 The folder is mounted read-only into the API and worker containers. The schema files are intentionally excluded from Git; they are not bundled in this repository. Do not download a schema into production from a remote URL at runtime.

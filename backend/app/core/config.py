@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "NOKTASIZ STÜDYO / DAĞITIM"
     app_env: str = "development"
-    app_version: str = "1.8.0"
+    app_version: str = "1.9.0"
     api_v1_prefix: str = "/api/v1"
     secret_key: str = "development-only-secret-key-change-before-production-2026"
     access_token_expire_minutes: int = 20
@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     distribution_provider_webhook_secret: str | None = None
     distribution_provider_sandbox: bool = True
     ddex_ern_schema_version: str = "4.3.2"
-    ddex_ern_avs_version: str = "6"
+    ddex_ern_avs_version: str = "11"
     ddex_ern_xsd_path: str | None = "./ddex-schemas/ern432/release-notification.xsd"
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 

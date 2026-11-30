@@ -12,9 +12,10 @@ from app.models.metadata_version import MetadataVersion
 from app.models.song import Song
 from app.models.song_contributor import SongContributor
 from app.models.song_rights import SongRights
+from app.models.song_rights_history import SongRightsHistory
 from app.models.song_asset import SongAsset
 from app.models.user import User
-from app.schemas.song import AlbumCreate, AlbumResponse, ContributorCreate, ContributorResponse, RightsAcceptance, RightsResponse, SongCreate, SongResponse, SongUpdate
+from app.schemas.song import AlbumCreate, AlbumResponse, ContributorCreate, ContributorUpdate, ContributorResponse, RightsAcceptance, RightsResponse, SongCreate, SongResponse, SongUpdate
 
 router = APIRouter()
 ALLOWED_FILTERS = {"draft", "pending_review", "processing", "live", "rejected", "failed"}
@@ -113,6 +114,30 @@ def add_contributor(song_id: int, payload: ContributorCreate, db: Session = Depe
     db.refresh(contributor)
     return contributor
 
+@router.patch("/{song_id}/contributors/{contributor_id}", response_model=ContributorResponse)
+def update_contributor(song_id: int, contributor_id: int, payload: ContributorUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    owned_song(db, song_id, user)
+    contributor = db.scalar(select(SongContributor).where(SongContributor.id == contributor_id, SongContributor.song_id == song_id))
+    if contributor is None:
+        raise HTTPException(status_code=404, detail="Katkıcı kaydı bulunamadı.")
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        if value is not None:
+            setattr(contributor, key, value)
+    db.commit()
+    db.refresh(contributor)
+    return contributor
+
+
+@router.delete("/{song_id}/contributors/{contributor_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_contributor(song_id: int, contributor_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    owned_song(db, song_id, user)
+    contributor = db.scalar(select(SongContributor).where(SongContributor.id == contributor_id, SongContributor.song_id == song_id))
+    if contributor is None:
+        raise HTTPException(status_code=404, detail="Katkıcı kaydı bulunamadı.")
+    db.delete(contributor)
+    db.commit()
+
+
 @router.get("/{song_id}/contributors", response_model=list[ContributorResponse])
 def list_contributors(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     owned_song(db, song_id, user)
@@ -131,9 +156,43 @@ def accept_song_rights(song_id: int, payload: RightsAcceptance, db: Session = De
     else:
         rights = SongRights(song_id=song_id, accepted_by=user.id, accepted_at=datetime.now(timezone.utc), **values)
         db.add(rights)
+    accepted_at = datetime.now(timezone.utc)
+    rights.accepted_at = accepted_at
+    db.add(SongRightsHistory(
+        song_id=song_id,
+        accepted_by=user.id,
+        owner_confirmation=values["owner_confirmation"],
+        distribution_permission=values["distribution_permission"],
+        samples_cleared=values["samples_cleared"],
+        beats_licensed=values["beats_licensed"],
+        contract_version=values["contract_version"],
+        accepted_at=accepted_at,
+    ))
     db.commit()
     db.refresh(rights)
     return rights
+
+
+@router.get("/{song_id}/rights/history")
+def list_song_rights_history(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    owned_song(db, song_id, user)
+    rows = db.scalars(
+        select(SongRightsHistory)
+        .where(SongRightsHistory.song_id == song_id)
+        .order_by(SongRightsHistory.accepted_at.desc(), SongRightsHistory.id.desc())
+    ).all()
+    return [{
+        "id": row.id,
+        "song_id": row.song_id,
+        "accepted_by": row.accepted_by,
+        "owner_confirmation": row.owner_confirmation,
+        "distribution_permission": row.distribution_permission,
+        "samples_cleared": row.samples_cleared,
+        "beats_licensed": row.beats_licensed,
+        "contract_version": row.contract_version,
+        "accepted_at": row.accepted_at,
+    } for row in rows]
+
 
 @router.get("/{song_id}/rights", response_model=RightsResponse)
 def get_song_rights(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):

@@ -26,7 +26,7 @@ def _add(parent: ET.Element, name: str, value: object | None) -> ET.Element | No
 
 
 def build_ern_draft(*, song, artist, album=None, audio=None, cover=None,
-                    message_id: str | None = None, avs_version_id: str = "6") -> bytes:
+                    message_id: str | None = None, avs_version_id: str = "11", contributors=()) -> bytes:
     """Build an internal ERN 4.3.2 namespace draft; profile conformance is not implied."""
     root = ET.Element(_tag("NewReleaseMessage"), {
         "MessageSchemaVersionId": "ern/432",
@@ -55,6 +55,24 @@ def build_ern_draft(*, song, artist, album=None, audio=None, cover=None,
     _add(name, "FullName", artist.stage_name)
     _add(party, "PartyRole", "MainArtist")
 
+    contributor_role_codes = {
+        "composer": "Composer",
+        "lyricist": "Lyricist",
+        "producer": "StudioProducer",
+        "performer": "Performer",
+        "featuring": "Performer",
+        "arranger": "Arranger",
+        "remixer": "Remixer",
+    }
+    contributor_nodes = []
+    for index, contributor in enumerate(contributors, start=2):
+        party_ref = f"P{index}"
+        contributor_party = ET.SubElement(parties, _tag("Party"))
+        _add(contributor_party, "PartyReference", party_ref)
+        contributor_name = ET.SubElement(contributor_party, _tag("PartyName"))
+        _add(contributor_name, "FullName", contributor.name)
+        contributor_nodes.append((index - 1, party_ref, contributor_role_codes.get(contributor.role, "Artist")))
+
     resources = ET.SubElement(root, _tag("ResourceList"))
     sound = ET.SubElement(resources, _tag("SoundRecording"))
     _add(sound, "ResourceReference", "A1")
@@ -64,6 +82,13 @@ def build_ern_draft(*, song, artist, album=None, audio=None, cover=None,
          f"PT{audio.duration_seconds}S")
     if song.isrc:
         _add(sound, "ISRC", song.isrc)
+    for sequence_number, party_ref, role_code in contributor_nodes:
+        credit = ET.SubElement(sound, _tag("Contributor"), {"SequenceNumber": str(sequence_number)})
+        _add(credit, "ContributorPartyReference", party_ref)
+        role = ET.SubElement(credit, _tag("Role"))
+        _add(role, "Value", role_code)
+        if contributors[sequence_number - 1].role == "featuring":
+            _add(credit, "HasMadeFeaturedContribution", "true")
     if audio:
         tech = ET.SubElement(sound, _tag("TechnicalDetails"))
         _add(tech, "TechnicalResourceDetailsReference", "T1")
