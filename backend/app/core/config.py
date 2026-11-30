@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_version: str = "0.2.0"
     api_v1_prefix: str = "/api/v1"
-    secret_key: str = "development-only-change-me"
+    secret_key: str = "development-only-secret-key-change-before-production-2026"
     access_token_expire_minutes: int = 20
     refresh_token_expire_days: int = 14
     database_url: str = "sqlite:///./noktasiz_dev.db"
