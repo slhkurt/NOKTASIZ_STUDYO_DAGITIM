@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2 } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSong, generateSeoContent, getAnalyticsOverview, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, getPublicSmartLink, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -42,6 +42,7 @@ function Studio({user,onLogout}){
  const [reportFile,setReportFile]=useState(null),[reportPlatform,setReportPlatform]=useState("spotify"),[analyticsOverview,setAnalyticsOverview]=useState(null),[importJob,setImportJob]=useState(null);
  const [artistProfiles,setArtistProfiles]=useState([]),[profilePlatform,setProfilePlatform]=useState("spotify"),[profileUrl,setProfileUrl]=useState("");
  const [seoPlan,setSeoPlan]=useState(null),[seoLanguage,setSeoLanguage]=useState("tr");
+ const [smartLinks,setSmartLinks]=useState([]),[smartDestinations,setSmartDestinations]=useState({spotify:"",apple_music:"",youtube_music:"",tiktok:"",meta:""});
  const [audio,setAudio]=useState(null),[cover,setCover]=useState(null),[audioProgress,setAudioProgress]=useState(0),[coverProgress,setCoverProgress]=useState(0);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
  async function load(){
@@ -50,7 +51,7 @@ function Studio({user,onLogout}){
    setSelectedArtist(current=>current||String(a[0]?.id||""));
    setSelectedSong(current=>current||String(s[0]?.id||""));
  }
- useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));listDistributionRequests().then(setDistributionRequests).catch(()=>{});getAnalyticsOverview().then(setAnalyticsOverview).catch(()=>{});listArtistProfiles().then(setArtistProfiles).catch(()=>{});},[]);
+ useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));listDistributionRequests().then(setDistributionRequests).catch(()=>{});getAnalyticsOverview().then(setAnalyticsOverview).catch(()=>{});listArtistProfiles().then(setArtistProfiles).catch(()=>{});listSmartLinks().then(setSmartLinks).catch(()=>{});},[]);
  useEffect(()=>{
   if(!selectedSong){setAssets([]);setValidation(null);return;}
   listSongAssets(selectedSong).then(setAssets).catch(()=>setAssets([]));
@@ -89,6 +90,12 @@ function Studio({user,onLogout}){
 
 
 
+ async function makeSmartLink(){
+  if(!selectedSong)return;setBusy(true);setError("");setNotice("");
+  const destinations=Object.fromEntries(Object.entries(smartDestinations).filter(([,url])=>url.trim()));
+  try{await createSmartLink({song_id:Number(selectedSong),destinations});setSmartLinks(await listSmartLinks());setSmartDestinations({spotify:"",apple_music:"",youtube_music:"",tiktok:"",meta:""});setNotice("Smart Link oluşturuldu. Bağlantı ve QR kodu paylaşabilirsin.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
  async function generateSeo(){
   if(!selectedSong)return;setBusy(true);setError("");setNotice("");
   try{setSeoPlan(await generateSeoContent({song_id:Number(selectedSong),language:seoLanguage}));setNotice("Tanıtım içerikleri yerel şablonlarla oluşturuldu. İçerikleri düzenleyip kopyalayabilirsin.");}
