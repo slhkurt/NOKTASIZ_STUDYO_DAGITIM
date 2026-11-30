@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2, Link2 as LinkIcon } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getReleaseReadiness, getDistributionPackage, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -87,7 +87,7 @@ function Studio({user,onLogout}){
  const [metadata,setMetadata]=useState({title:"",alternate_title:"",genre:"",subgenre:"",language:"tr",release_date:"",composer:"",lyricist:"",producer:"",label:"",copyright_owner:"",phonogram_copyright:"",copyright_notice:"",version:"",lyrics:"",explicit:false});
  const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
  const [validation,setValidation]=useState(null);
- const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]),[integrationStatus,setIntegrationStatus]=useState(null);
+ const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]),[integrationStatus,setIntegrationStatus]=useState(null);\n const [releaseReadiness,setReleaseReadiness]=useState(null);
  const [reportFile,setReportFile]=useState(null),[reportPlatform,setReportPlatform]=useState("spotify"),[analyticsOverview,setAnalyticsOverview]=useState(null),[importJob,setImportJob]=useState(null),[importJobs,setImportJobs]=useState([]),[revenueReports,setRevenueReports]=useState([]),[royaltyCalculations,setRoyaltyCalculations]=useState([]);
  const [artistProfiles,setArtistProfiles]=useState([]),[profilePlatform,setProfilePlatform]=useState("spotify"),[profileUrl,setProfileUrl]=useState("");
  const [seoPlan,setSeoPlan]=useState(null),[seoLanguage,setSeoLanguage]=useState("tr");
@@ -178,6 +178,22 @@ function Studio({user,onLogout}){
   setBusy(true);setError("");setNotice("");
   try{const result=await calculateReportRoyalties(reportId);setRoyaltyCalculations(await listRoyaltyCalculations());setRevenueReports(await listRevenueReports());setNotice("Komisyon ve sanatçı payı tahmini kaydedildi. Bu kayıt ödeme talimatı veya kesinleşmiş hakediş değildir.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function checkReleaseReadiness(){
+  if(!selectedSong)return;setBusy(true);setError("");setNotice("");
+  try{const result=await getReleaseReadiness(selectedSong);setReleaseReadiness(result);setNotice(result.ready?"Yayın kontrolü tamamlandı. İç dağıtım paketi hazırlanabilir.":"Yayın kontrolü tamamlandı. Eksik alanları ve uyarıları incele.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function downloadDeliveryPackage(requestId){
+  setBusy(true);setError("");setNotice("");
+  try{
+   const manifest=await getDistributionPackage(requestId);
+   const blob=new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"});
+   const url=URL.createObjectURL(blob);const link=document.createElement("a");
+   link.href=url;link.download=`noktasiz-delivery-manifest-${requestId}.json`;
+   document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+   setNotice("İç dağıtım metadata manifesti indirildi. Bu dosya DDEX ERN mesajı değildir ve platforma teslimat yapmaz.");
+  }catch(e){setError(explain(e));}finally{setBusy(false);}
  }
  async function submitDistribution(){
   if(!selected||!selectedPlatforms.length)return;setBusy(true);setError("");setNotice("");
@@ -273,9 +289,9 @@ function Studio({user,onLogout}){
   <section className="panel distribution-panel">
    <div className="panel-heading"><div><span className="step">04</span><h2>Dağıtım merkezi</h2></div><Radio/></div>
    <p className="muted distribution-note">Hazır olan şarkını hedef platformlar için NOKTASIZ incelemesine gönderebilirsin. Bu işlem platformlara otomatik teslimat yapmaz.</p>
-   <div className="platform-grid">{platforms.map(platform=><label className="platform-choice" key={platform.code}><input type="checkbox" checked={selectedPlatforms.includes(platform.code)} onChange={e=>setSelectedPlatforms(prev=>e.target.checked?[...prev,platform.code]:prev.filter(code=>code!==platform.code))}/><span>{platform.name}</span></label>)}</div>
+   <div className="readiness-actions"><button className="secondary-button" type="button" disabled={busy||!selected} onClick={checkReleaseReadiness}>Yayın uygunluğunu kontrol et</button>{releaseReadiness&&String(releaseReadiness.song_id)===String(selectedSong)&&<span className={releaseReadiness.ready?"readiness-ok":"readiness-pending"}>{releaseReadiness.ready?"Kontrol başarılı":"Eksikler var"}</span>}</div>{releaseReadiness&&String(releaseReadiness.song_id)===String(selectedSong)&&<div className="readiness-result"><strong>{releaseReadiness.ready?"İç incelemeye hazır":"Düzeltilmesi gerekenler"}</strong>{releaseReadiness.missing_fields?.length>0&&<p>Eksik alanlar: {releaseReadiness.missing_fields.join(", ")}</p>}{releaseReadiness.errors?.map((item,index)=><p key={"e"+index}>{item}</p>)}{releaseReadiness.warnings?.map((item,index)=><p key={"w"+index}>Uyarı: {item}</p>)}</div>}<div className="platform-grid">{platforms.map(platform=><label className="platform-choice" key={platform.code}><input type="checkbox" checked={selectedPlatforms.includes(platform.code)} onChange={e=>setSelectedPlatforms(prev=>e.target.checked?[...prev,platform.code]:prev.filter(code=>code!==platform.code))}/><span>{platform.name}</span></label>)}</div>
    <button className="primary-button" disabled={busy||!selected||selectedPlatforms.length===0} onClick={submitDistribution}>İç inceleme talebi oluştur</button>
-   <div className="request-list"><strong>Dağıtım taleplerim</strong>{distributionRequests.length===0?<p className="helper">Henüz dağıtım talebin yok.</p>:distributionRequests.map(request=><article className="request-row" key={request.id}><div><b>Talep #{request.id}</b><small>{request.items.map(item=>item.platform_name).join(" · ")}</small><span>{request.status==="pending_review"?"NOKTASIZ iç incelemesinde":request.status==="cancelled"?"İptal edildi":request.status}</span></div>{request.status==="pending_review"&&<button className="text-button" type="button" disabled={busy} onClick={()=>cancelDistribution(request.id)}>İptal et</button>}</article>)}</div>
+   <div className="request-list"><strong>Dağıtım taleplerim</strong>{distributionRequests.length===0?<p className="helper">Henüz dağıtım talebin yok.</p>:distributionRequests.map(request=><article className="request-row" key={request.id}><div><b>Talep #{request.id}</b><small>{request.items.map(item=>item.platform_name).join(" · ")}</small><span>{request.status==="pending_review"?"NOKTASIZ iç incelemesinde":request.status==="cancelled"?"İptal edildi":request.status}</span></div><div className="request-actions">{request.status==="pending_review"&&<button className="text-button" type="button" disabled={busy} onClick={()=>cancelDistribution(request.id)}>İptal et</button>}<button className="text-button" type="button" disabled={busy} onClick={()=>downloadDeliveryPackage(request.id)}>Manifest indir</button></div></article>)}</div>
    <p className="distribution-disclaimer">Gerçek dağıtım ortağı ve yetkili teslim entegrasyonu henüz bağlı değil. Bu nedenle yayın bağlantısı, platform onayı veya gerçek teslimat durumu üretilmez.</p>
   </section>
 
