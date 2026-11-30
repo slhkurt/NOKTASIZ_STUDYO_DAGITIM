@@ -50,7 +50,6 @@ class SongUpdate(BaseModel):
     version: str | None = Field(default=None, max_length=80)
     explicit: bool | None = None
     notes: str | None = Field(default=None, max_length=5000)
-    isrc: str | None = Field(default=None, pattern=r"^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$")
 
 class SongResponse(BaseModel):
     id: int
