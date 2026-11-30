@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     distribution_provider_webhook_secret: str | None = None
     distribution_provider_sandbox: bool = True
     ddex_ern_schema_version: str = "4.3.2"
+    ddex_ern_avs_version: str = "6"
     ddex_ern_xsd_path: str | None = "./ddex-schemas/ern432/release-notification.xsd"
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
