@@ -172,7 +172,7 @@ def respond_to_invitation(
     if not row:
         raise HTTPException(status_code=404, detail="Davet bağlantısı geçersiz.")
     now = datetime.now(timezone.utc)
-    if row.status == "pending" and row.expires_at <= now:
+    expires_at = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)\n    if row.status == "pending" and expires_at <= now:
         row.status = "expired"
         db.commit()
         raise HTTPException(status_code=410, detail="Davetin süresi dolmuş.")
