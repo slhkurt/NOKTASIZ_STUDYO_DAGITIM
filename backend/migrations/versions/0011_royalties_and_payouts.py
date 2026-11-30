@@ -53,7 +53,7 @@ def upgrade() -> None:
         sa.Column("artist_id", sa.Integer(), sa.ForeignKey("artists.id", ondelete="CASCADE"), nullable=False),
         sa.Column("song_id", sa.Integer(), sa.ForeignKey("songs.id", ondelete="CASCADE"), nullable=False),
         sa.Column("platform_id", sa.Integer(), sa.ForeignKey("platforms.id"), nullable=False),
-        sa.Column("metric_date", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("metric_date", sa.Date(), nullable=False),
         sa.Column("currency", sa.String(length=3), nullable=False),
         sa.Column("gross_revenue", sa.Numeric(18, 6), nullable=False),
         sa.Column("partner_deductions", sa.Numeric(18, 6), nullable=False),
