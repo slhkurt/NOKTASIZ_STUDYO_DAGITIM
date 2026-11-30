@@ -34,7 +34,7 @@ class Settings(BaseSettings):
         if self.app_env.lower() == "production":
             if self.secret_key == "development-only-secret-key-change-before-production-2026" or len(self.secret_key) < 32:
                 raise ValueError("Production SECRET_KEY must be a unique random value of at least 32 characters.")
-            if self.database_url.startswith("sqlite"):
+            if not self.database_url.startswith(("postgresql://", "postgresql+psycopg://")):
                 raise ValueError("Production DATABASE_URL must use PostgreSQL.")
             if not self.cors_origin_list or "*" in self.cors_origin_list:
                 raise ValueError("Production CORS_ORIGINS must list explicit trusted origins.")
@@ -42,8 +42,8 @@ class Settings(BaseSettings):
                 raise ValueError("Production CORS origins must use HTTPS.")
             if not self.public_app_url.startswith("https://"):
                 raise ValueError("Production PUBLIC_APP_URL must use HTTPS.")
-            if not self.smtp_host or not self.smtp_from_email:
-                raise ValueError("Production transactional SMTP must be configured.")
+            if not self.smtp_host or not self.smtp_from_email or not self.smtp_starttls:
+                raise ValueError("Production transactional SMTP with STARTTLS must be configured.")
         return self
 
     @property
