@@ -107,7 +107,7 @@ function Studio({user,onLogout}){
   const current=songs.find(s=>String(s.id)===String(selectedSong));
   if(current)setMetadata({title:current.title||"",alternate_title:current.alternate_title||"",genre:current.genre||"",subgenre:current.subgenre||"",language:current.language||"tr",release_date:current.release_date||"",composer:current.composer||"",lyricist:current.lyricist||"",producer:current.producer||"",label:current.label||"",copyright_owner:current.copyright_owner||"",phonogram_copyright:current.phonogram_copyright||"",copyright_notice:current.copyright_notice||"",version:current.version||"",lyrics:current.lyrics||"",explicit:!!current.explicit});
   getSongRights(selectedSong).then(()=>setRights({owner_confirmation:true,distribution_permission:true,samples_cleared:true,beats_licensed:true})).catch(()=>setRights({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false}));
-  setValidation(null);
+  setValidation(null);setReleaseReadiness(null);
  },[selectedSong,songs]);
  const selected=useMemo(()=>songs.find(s=>String(s.id)===String(selectedSong)),[songs,selectedSong]);
  async function addArtist(e){
