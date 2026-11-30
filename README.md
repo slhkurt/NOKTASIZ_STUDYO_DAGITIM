@@ -71,6 +71,7 @@ pytest
 - 0.8: Sanatçı başına Spotify/Apple/YouTube/TikTok/Meta profil bağlantıları, platform alan adı doğrulaması, sahiplik kontrollü profil yönetimi ve manuel doğrulama takibi.
 - 0.9: Şarkı metadata verisinden yerel şablonlarla YouTube SEO, playlist pitch, Instagram/TikTok metni ve basın bülteni üretimi; düzenleme ve kaydetme.
 - 1.0: Platform bazlı Smart Link, herkese açık yönlendirme sayfası, tıklama sayacı ve QR kodu.
+- 1.1: Kaynak gelir raporları için komisyon oranı snapshot'ı, para birimi bazlı sanatçı payı hesaplama defteri, hesaplama geçmişi ve kullanıcı sahipliği kontrolleri.
 
 ## Bilinen sınırlar
-0.6 iç inceleme talebi gerçek platform teslimatı değildir. Yetkili dağıtım ortağı ve partner API erişimi bulunmamaktadır. Analitik raporları kullanıcı tarafından sağlanan kaynak dosyalardan gelir; otomatik Spotify/Apple/Meta rapor API bağlantısı yoktur. Dosyalar yerel depolamadadır; üretim için S3, resumable upload ve virüs taraması gerekir. Finansal veriler brüt rapor satırlarıdır; komisyon, net hakediş ve ödeme hesaplaması 1.1 aşamasındadır. Ürün üretime hazır olarak değerlendirilmemelidir.
+0.6 iç inceleme talebi gerçek platform teslimatı değildir. Yetkili dağıtım ortağı ve partner API erişimi bulunmamaktadır. Analitik raporları kullanıcı tarafından sağlanan kaynak dosyalardan gelir; otomatik Spotify/Apple/Meta rapor API bağlantısı yoktur. Dosyalar yerel depolamadadır; üretim için S3, resumable upload ve virüs taraması gerekir. Finansal veriler brüt rapor satırları ve komisyon sonrası tahmini sanatçı payıdır; vergiler, stopaj, işlem masrafları ve ödemeler hesaplanmaz. 1.1 geliştirme komisyon varsayılanı %15'tir ve üretimde imzalı sözleşmeye göre ayarlanmalıdır. Ürün üretime hazır olarak değerlendirilmemelidir.
