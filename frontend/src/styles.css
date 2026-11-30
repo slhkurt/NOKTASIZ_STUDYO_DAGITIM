@@ -93,3 +93,7 @@
 .royalty-calculation>strong{font-size:11px;color:#c4b5fd}.royalty-calculation>div{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:10px;color:#d4d4d8}
 .royalty-calculation>div b{grid-column:1/-1;color:#86efac;font-size:11px}
 @media(max-width:540px){.ledger-heading{align-items:flex-start;flex-direction:column}.royalty-report{align-items:flex-start;flex-direction:column}.royalty-calculation>div{grid-template-columns:1fr}}
+
+.success-text{margin:0;padding:10px 12px;border:1px solid #22c55e33;border-radius:9px;background:#22c55e0c;color:#86efac;font-size:11px;line-height:1.5}
+.auth-card>.text-button{display:block;text-align:center;margin:12px auto 0}
+.auth-card>a.text-button{display:block;text-align:center;margin:16px auto 0}
