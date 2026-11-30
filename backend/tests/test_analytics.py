@@ -70,11 +70,10 @@ def test_xlsx_import_and_unmatched_isrc_partial_status():
 
 def test_royalty_calculation_is_currency_scoped_idempotent_and_private():
     headers, _song_id = create_song_for_report("royalty-owner@example.com", "TRROY2600001")
-    csv_data = (
-        "ISRC,date,streams,gross_revenue,currency\\n"
-        "TRROY2600001,2026-09-01,500,10.000000,USD\\n"
-        "TRROY2600001,2026-09-01,100,2.000000,EUR\\n"
-    ).encode()
+    csv_data = """ISRC,date,streams,gross_revenue,currency
+TRROY2600001,2026-09-01,500,10.000000,USD
+TRROY2600001,2026-09-01,100,2.000000,EUR
+""".encode()
     imported = client.post(
         "/api/v1/analytics/imports",
         headers=headers,
