@@ -33,5 +33,6 @@ pytest
 ## Sürüm durumu
 - 0.1: React/Vite + FastAPI + PostgreSQL/Docker altyapısı, health uç noktaları ve CI.
 - 0.2: Argon2id parola hashleme, JWT access token, HttpOnly refresh cookie rotasyonu, kullanıcı oturumları ve sahiplik kontrollü çoklu sanatçı profilleri.
+- 0.3: Şarkı taslak kataloğu, durum filtreleri, şarkı CRUD ve gerçek veritabanı sayımlarıyla dashboard API.
 
 E-posta doğrulama/parola sıfırlama sağlayıcısı, müzik kataloğu, dosya yükleme, dağıtım ortaklığı, analitik ve finans modülleri henüz tamamlanmamıştır. Ürün üretime hazır olarak değerlendirilmemelidir.

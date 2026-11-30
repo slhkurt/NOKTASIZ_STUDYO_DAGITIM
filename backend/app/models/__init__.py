@@ -1,3 +1,4 @@
 from app.models.user import User, UserSession
 from app.models.artist import Artist
-__all__ = ["User", "UserSession", "Artist"]
+from app.models.song import Song
+__all__ = ["User", "UserSession", "Artist", "Song"]
