@@ -1,28 +1,105 @@
-import {useEffect,useState} from "react";
-import {Activity,Disc3,Music2,Radio,ShieldCheck} from "lucide-react";
-import {getSystemHealth,getSystemVersion} from "./services/api";
+import { useEffect, useMemo, useState } from "react";
+import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2 } from "lucide-react";
+import { createArtist, createSong, listArtists, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, setAccessToken, uploadSongAsset } from "./services/api";
+
+const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
+function AuthScreen({ onAuthenticated }) {
+  const [mode,setMode]=useState("login");
+  const [email,setEmail]=useState("");
+  const [password,setPassword]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  async function submit(e){
+    e.preventDefault();setBusy(true);setError("");
+    try {
+      if(mode==="register") await registerAccount({email,password});
+      const result=await login({email,password});
+      onAuthenticated(result);
+    } catch(err){setError(explain(err));}
+    finally{setBusy(false);}
+  }
+  return <section className="auth-card">
+    <div className="auth-symbol"><Disc3 size={27}/></div>
+    <p className="eyebrow">SANATÇI HESABI</p><h1>{mode==="login"?"Tekrar hoş geldin.":"Hesabını oluştur."}</h1>
+    <p className="muted">{mode==="login"?"Stüdyo alanına giriş yap.":"Ücretsiz sanatçı hesabını oluştur ve kataloğunu yönet."}</p>
+    <form onSubmit={submit} className="form-stack">
+      <label>E-posta<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="ornek@eposta.com"/></label>
+      <label>Şifre<input type="password" autoComplete={mode==="login"?"current-password":"new-password"} minLength="10" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="En az 10 karakter"/></label>
+      {error&&<p className="error-text">{error}</p>}
+      <button className="primary-button" disabled={busy}>{busy?"İşleniyor…":mode==="login"?"Giriş yap":"Ücretsiz hesap oluştur"}</button>
+    </form>
+    <button className="text-button" onClick={()=>{setMode(mode==="login"?"register":"login");setError("");}}>{mode==="login"?"Hesabın yok mu? Ücretsiz kayıt ol":"Zaten hesabın var mı? Giriş yap"}</button>
+  </section>;
+}
+
+function Studio({user,onLogout}){
+ const [artists,setArtists]=useState([]),[songs,setSongs]=useState([]),[selectedArtist,setSelectedArtist]=useState(""),[selectedSong,setSelectedSong]=useState("");
+ const [assets,setAssets]=useState([]),[artistName,setArtistName]=useState(""),[songTitle,setSongTitle]=useState("");
+ const [audio,setAudio]=useState(null),[cover,setCover]=useState(null),[audioProgress,setAudioProgress]=useState(0),[coverProgress,setCoverProgress]=useState(0);
+ const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
+ async function load(){
+   const [a,s]=await Promise.all([listArtists(),listSongs()]);
+   setArtists(a);setSongs(s);
+   setSelectedArtist(current=>current||String(a[0]?.id||""));
+   setSelectedSong(current=>current||String(s[0]?.id||""));
+ }
+ useEffect(()=>{load().catch(e=>setError(explain(e)));},[]);
+ useEffect(()=>{if(selectedSong)listSongAssets(selectedSong).then(setAssets).catch(()=>setAssets([]));else setAssets([]);},[selectedSong]);
+ const selected=useMemo(()=>songs.find(s=>String(s.id)===String(selectedSong)),[songs,selectedSong]);
+ async function addArtist(e){
+  e.preventDefault();setBusy(true);setError("");setNotice("");
+  try{const a=await createArtist({stage_name:artistName});setArtistName("");await load();setSelectedArtist(String(a.id));setNotice("Sanatçı profili oluşturuldu.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function addSong(e){
+  e.preventDefault();setBusy(true);setError("");setNotice("");
+  try{const s=await createSong({artist_id:Number(selectedArtist),title:songTitle});setSongTitle("");await load();setSelectedSong(String(s.id));setNotice("Şarkı taslağı oluşturuldu. Şimdi master ve kapak dosyalarını yükleyebilirsin.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function sendFile(kind,file){
+  if(!selectedSong||!file)return;
+  setBusy(true);setError("");setNotice("");
+  const progress=kind==="audio"?setAudioProgress:setCoverProgress;
+  progress(0);
+  try{await uploadSongAsset(kind,selectedSong,file,progress);setNotice(kind==="audio"?"Ses dosyası güvenli şekilde kaydedildi.":"Kapak görseli doğrulandı ve JPEG olarak kaydedildi.");if(kind==="audio")setAudio(null);else setCover(null);setAssets(await listSongAssets(selectedSong));}
+  catch(e){setError(explain(e));}
+  finally{setBusy(false);}
+ }
+ const assetByKind=Object.fromEntries(assets.map(a=>[a.kind,a]));
+ return <div className="studio">
+  <header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Disc3 size={22}/></span><span>NOKTASIZ <b>STÜDYO</b></span></a><div className="user-menu"><span>{user?.email}</span><button className="icon-button" onClick={onLogout} title="Çıkış yap"><LogOut size={17}/></button></div></header>
+  <section className="welcome"><div><p className="eyebrow">SANATÇI ÇALIŞMA ALANI · 0.4</p><h1>Stüdyona hoş geldin.</h1><p className="muted">Sanatçı profillerini, şarkı taslaklarını ve master dosyalarını yönet.</p></div><span className="live-chip"><i/> GÜVENLİ DOSYA ALTYAPISI</span></section>
+  {error&&<div className="alert alert-error">{error}</div>}{notice&&<div className="alert alert-success"><CheckCircle2 size={17}/>{notice}</div>}
+  <div className="workspace-grid">
+   <section className="panel"><div className="panel-heading"><div><span className="step">01</span><h2>Sanatçı profili</h2></div><Music2/></div>
+    <form className="inline-form" onSubmit={addArtist}><input required maxLength="120" value={artistName} onChange={e=>setArtistName(e.target.value)} placeholder="Sanatçı adın"/><button className="primary-button" disabled={busy||!artistName.trim()}><Plus size={16}/> Oluştur</button></form>
+    <div className="select-wrap"><label>Aktif sanatçı</label><select value={selectedArtist} onChange={e=>setSelectedArtist(e.target.value)}><option value="">Sanatçı seç</option>{artists.map(a=><option key={a.id} value={a.id}>{a.stage_name}</option>)}</select></div>
+    <p className="helper">{artists.length} sanatçı profili</p>
+   </section>
+   <section className="panel"><div className="panel-heading"><div><span className="step">02</span><h2>Şarkı kataloğu</h2></div><Disc3/></div>
+    <form className="inline-form" onSubmit={addSong}><input required maxLength="200" value={songTitle} onChange={e=>setSongTitle(e.target.value)} placeholder="Şarkı adı"/><button className="primary-button" disabled={busy||!selectedArtist||!songTitle.trim()}><Plus size={16}/> Ekle</button></form>
+    <div className="select-wrap"><label>Dosya eklenecek şarkı</label><select value={selectedSong} onChange={e=>setSelectedSong(e.target.value)}><option value="">Şarkı seç</option>{songs.map(s=><option key={s.id} value={s.id}>{s.title} · {s.status}</option>)}</select></div>
+    <p className="helper">{songs.length} şarkı taslağı</p>
+   </section>
+  </div>
+  <section className="panel upload-panel"><div className="panel-heading"><div><span className="step">03</span><h2>Ses ve kapak yükleme</h2></div><UploadCloud/></div>
+   {!selected?<div className="empty-state">Dosya yüklemek için önce bir sanatçı ve şarkı oluştur.</div>:<>
+    <div className="selected-song"><div className="cover-placeholder"><Disc3 size={25}/></div><div><strong>{selected.title}</strong><small>{artists.find(a=>a.id===selected.artist_id)?.stage_name||"Sanatçı"} · Taslak</small></div></div>
+    <div className="upload-grid">
+     <div className="upload-tile"><div className="tile-icon"><AudioLines/></div><h3>Master ses dosyası</h3><p>WAV, FLAC, MP3 veya M4A · En fazla 500 MB</p><label className="file-picker">Dosya seç<input type="file" accept=".wav,.flac,.mp3,.m4a,audio/*" onChange={e=>setAudio(e.target.files?.[0]||null)}/></label>{audio&&<div className="file-picked">{audio.name}<button onClick={()=>setAudio(null)} type="button">×</button></div>}{audio&&<button className="secondary-button" disabled={busy} onClick={()=>sendFile("audio",audio)}>Ses dosyasını yükle</button>}{audioProgress>0&&audioProgress<100&&<div className="progress"><i style={{width:audioProgress+"%"}}/></div>}{assetByKind.audio&&<small className="asset-info">Yüklendi · {assetByKind.audio.duration_seconds??"—"} sn · {assetByKind.audio.sample_rate??"—"} Hz</small>}</div>
+     <div className="upload-tile"><div className="tile-icon"><ImageIcon/></div><h3>Kapak görseli</h3><p>JPG veya PNG · Kare · En az 1400 × 1400 px · 15 MB</p><label className="file-picker">Görsel seç<input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={e=>setCover(e.target.files?.[0]||null)}/></label>{cover&&<div className="file-picked">{cover.name}<button onClick={()=>setCover(null)} type="button">×</button></div>}{cover&&<button className="secondary-button" disabled={busy} onClick={()=>sendFile("cover",cover)}>Kapağı yükle</button>}{coverProgress>0&&coverProgress<100&&<div className="progress"><i style={{width:coverProgress+"%"}}/></div>}{assetByKind.cover&&<small className="asset-info">Doğrulandı · {assetByKind.cover.width} × {assetByKind.cover.height} · JPEG</small>}</div>
+    </div>
+   </>}
+  </section>
+  <div className="trust-note"><ShieldCheck size={17}/><span>Dosyalar özel depolamada saklanır. Yüklenen dosyalar yalnızca yetkili hesabın tarafından erişilebilir. Bu aşama müzik platformlarına dağıtım yapmaz.</span></div>
+  <footer>NOKTASIZ STÜDYO · Ücretsiz sanatçı hesabı · v0.4.0</footer>
+ </div>;
+}
 
 export default function App(){
- const [health,setHealth]=useState({loading:true,error:"",data:null});
- const [version,setVersion]=useState(null);
- useEffect(()=>{
-  Promise.all([getSystemHealth(),getSystemVersion()])
-   .then(([data,v])=>{setHealth({loading:false,error:"",data});setVersion(v);})
-   .catch(()=>setHealth({loading:false,error:"API bağlantısı kurulamadı. Backend servisinin çalıştığını kontrol edin.",data:null}));
- },[]);
- return <main className="shell">
-  <header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Disc3 size={22}/></span><span>NOKTASIZ <b>STÜDYO</b></span></a><span className="environment">FOUNDATION v0.1</span></header>
-  <section className="hero">
-   <div className="eyebrow"><span className="pulse"/> INDEPENDENT ARTIST PLATFORM</div>
-   <h1>Müziğinin kontrolü<br/><span>sende.</span></h1>
-   <p>Dağıtım, sanatçı yönetimi ve kariyer takibi için tek merkez.</p>
-   <div className="status-card"><div className="status-icon"><Activity size={20}/></div><div className="status-copy"><strong>Platform altyapısı</strong><small>{health.loading?"Bağlantı kontrol ediliyor…":health.error||"Servis ve veritabanı kontrolü tamamlandı."}</small></div><span className={health.loading?"status-wait":health.data?"status-good":"status-bad"}>{health.loading?"KONTROL":health.data?"ÇALIŞIYOR":"BAĞLANTI YOK"}</span></div>
-   <div className="feature-grid">
-    <article><Music2/><strong>Müzik kataloğu</strong><span>Şarkılarını tek yerde yönet.</span></article>
-    <article><Radio/><strong>Dağıtım merkezi</strong><span>Platform durumlarını takip et.</span></article>
-    <article><ShieldCheck/><strong>Şeffaf altyapı</strong><span>Veri ve gelir güvenliği önceliği.</span></article>
-   </div>
-   <footer>{version?.name||"NOKTASIZ STÜDYO"} · {version?.version||"0.1.0"} · İlk altyapı sürümü</footer>
-  </section>
- </main>;
+ const [user,setUser]=useState(null),[checking,setChecking]=useState(true);
+ useEffect(()=>{refreshSession().then(result=>setUser(result.user)).catch(()=>setAccessToken(null)).finally(()=>setChecking(false));},[]);
+ async function signOut(){await logout();setUser(null);}
+ if(checking)return <main className="shell"><div className="loading-state"><Disc3 className="spin"/><p>Stüdyo hazırlanıyor…</p></div></main>;
+ return <main className="shell">{user?<Studio user={user} onLogout={signOut}/>:<><header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Disc3 size={22}/></span><span>NOKTASIZ <b>STÜDYO</b></span></a><span className="environment">ARTIST WORKSPACE</span></header><AuthScreen onAuthenticated={setUser}/><div className="auth-foot"><Activity size={15}/> Güvenli oturum · Ücretsiz sanatçı hesabı · Bağımsız müzik için</div></>}</main>;
 }
