@@ -121,7 +121,8 @@ def update_contributor(song_id: int, contributor_id: int, payload: ContributorUp
     if contributor is None:
         raise HTTPException(status_code=404, detail="Katkıcı kaydı bulunamadı.")
     for key, value in payload.model_dump(exclude_unset=True).items():
-        setattr(contributor, key, value)
+        if value is not None:
+            setattr(contributor, key, value)
     db.commit()
     db.refresh(contributor)
     return contributor
