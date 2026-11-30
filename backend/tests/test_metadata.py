@@ -26,6 +26,9 @@ def test_metadata_history_contributors_and_rights_workflow():
     contributor_update = client.patch(f"/api/v1/songs/{song_id}/contributors/{contributor_id}", headers=headers, json={"name": "NOKTASIZ Official", "sort_order": 1})
     assert contributor_update.status_code == 200, contributor_update.text
     assert contributor_update.json()["name"] == "NOKTASIZ Official"
+    null_update = client.patch(f"/api/v1/songs/{song_id}/contributors/{contributor_id}", headers=headers, json={"name": None})
+    assert null_update.status_code == 200
+    assert null_update.json()["name"] == "NOKTASIZ Official"
     assert client.get(f"/api/v1/songs/{song_id}/contributors", headers=headers).json()[0]["sort_order"] == 1
     rights = client.post(f"/api/v1/songs/{song_id}/rights", headers=headers, json={"owner_confirmation": True, "distribution_permission": True, "samples_cleared": True, "beats_licensed": True, "contract_version": "draft-0.1"})
     assert rights.status_code == 201, rights.text
