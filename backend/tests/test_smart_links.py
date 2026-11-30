@@ -12,7 +12,7 @@ def test_smart_link_public_landing_qr_and_click_tracking():
     headers = register("smart-link-owner@example.com")
     artist = client.post("/api/v1/artists", headers=headers, json={"stage_name": "NOKTASIZ"})
     song = client.post("/api/v1/songs", headers=headers, json={"artist_id": artist.json()["id"], "title": "Camın Ardında"})
-    created = client.post("/api/v1/smart-links", headers=headers, json={"song_id": song.json()["id"], "slug": "camın-ardinda", "destinations": {"spotify": "https://open.spotify.com/track/1234567890", "youtube_music": "https://music.youtube.com/watch?v=abc"}})
+    created = client.post("/api/v1/smart-links", headers=headers, json={"song_id": song.json()["id"], "slug": "camin-ardinda", "destinations": {"spotify": "https://open.spotify.com/track/1234567890", "youtube_music": "https://music.youtube.com/watch?v=abc"}})
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["click_count"] == 0
