@@ -121,6 +121,13 @@ TRROY2600001,2026-09-01,100,2.000000,EUR
     repeated_usd = next(item for item in repeated.json()["items"] if item["currency"] == "USD")
     assert repeated_usd["splits"][0]["beneficiary_name"] == "Producer One"
     assert repeated_usd["catalog_owner_amount"] == "5.525000"
+    statement = client.get(f"/api/v1/analytics/royalties/{result['id']}/statement.csv", headers=headers)
+    assert statement.status_code == 200
+    assert "text/csv" in statement.headers["content-type"]
+    assert "Producer One" in statement.text
+    assert "Writer One" in statement.text
+    assert "Katalog sahibi bakiyesi" in statement.text
+    assert "TAHMİNİ - ÖDEME BELGESİ DEĞİLDİR" in statement.text
     history = client.get("/api/v1/analytics/royalties", headers=headers)
     assert history.status_code == 200
     assert len(history.json()) == 1
