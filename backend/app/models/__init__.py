@@ -6,5 +6,10 @@ from app.models.song_asset import SongAsset
 from app.models.song_contributor import SongContributor
 from app.models.song_rights import SongRights
 from app.models.metadata_version import MetadataVersion
+from app.models.platform import Platform
+from app.models.distribution_provider import DistributionProvider
+from app.models.distribution_request import DistributionRequest
+from app.models.distribution_item import DistributionItem
+from app.models.distribution_event import DistributionEvent
 
-__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion"]
+__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent"]
