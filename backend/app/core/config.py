@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     max_cover_upload_bytes: int = 15728640
     min_cover_dimension: int = 1400
     public_app_url: str = "http://localhost:5173"
+    bank_data_encryption_key: str | None = None
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
     @property
