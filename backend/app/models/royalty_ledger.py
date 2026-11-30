@@ -1,6 +1,6 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database.session import Base
 
@@ -13,7 +13,7 @@ class RoyaltyLedger(Base):
     artist_id: Mapped[int] = mapped_column(ForeignKey("artists.id", ondelete="CASCADE"), nullable=False)
     song_id: Mapped[int] = mapped_column(ForeignKey("songs.id", ondelete="CASCADE"), nullable=False)
     platform_id: Mapped[int] = mapped_column(ForeignKey("platforms.id"), nullable=False)
-    metric_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    metric_date: Mapped[date] = mapped_column(Date, nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     gross_revenue: Mapped[Decimal] = mapped_column(Numeric(18, 6), nullable=False)
     partner_deductions: Mapped[Decimal] = mapped_column(Numeric(18, 6), nullable=False)
