@@ -30,3 +30,12 @@ jobs:
           node-version: "22"
       - run: npm install
       - run: npm run build
+
+  production-containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production backend image
+        run: docker build -f backend/Dockerfile.prod -t noktasiz-backend:ci backend
+      - name: Build production frontend image
+        run: docker build --build-arg VITE_API_BASE_URL=/api/v1 -f frontend/Dockerfile.prod -t noktasiz-frontend:ci frontend
