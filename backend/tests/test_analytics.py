@@ -37,6 +37,10 @@ def test_csv_report_import_and_analytics_aggregation():
     detail = client.get(f"/api/v1/analytics/songs/{song_id}", headers=headers)
     assert detail.status_code == 200
     assert len(detail.json()["daily_streams"]) == 1
+    dashboard = client.get("/api/v1/dashboard/overview", headers=headers)
+    assert dashboard.status_code == 200
+    assert dashboard.json()["streaming"]["total_streams"] == 150
+    assert dashboard.json()["royalties"]["gross_reported_by_currency"][0]["currency"] == "USD"
 
 def test_xlsx_import_and_unmatched_isrc_partial_status():
     headers, _song_id = create_song_for_report("analytics-xlsx@example.com", "TRXYZ2600002")
