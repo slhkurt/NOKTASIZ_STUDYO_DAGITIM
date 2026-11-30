@@ -30,6 +30,7 @@ export async function acceptSongRights(songId,payload){const {data}=await api.po
 export async function getSongRights(songId){const {data}=await api.get(`/songs/${songId}/rights`);return data;}
 export async function validateSongMetadata(songId){const {data}=await api.get(`/songs/${songId}/metadata/validate`);return data;}
 export async function listPlatforms(){const {data}=await api.get("/distribution/platforms");return data;}
+export async function getDistributionIntegrationStatus(){const {data}=await api.get("/distribution/integration-status");return data;}
 export async function createDistributionRequest(payload){const {data}=await api.post("/distribution/requests",payload);return data;}
 export async function listDistributionRequests(){const {data}=await api.get("/distribution/requests");return data;}
 export async function cancelDistributionRequest(requestId){const {data}=await api.post(`/distribution/requests/${requestId}/cancel`);return data;}

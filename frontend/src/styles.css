@@ -97,3 +97,15 @@
 .success-text{margin:0;padding:10px 12px;border:1px solid #22c55e33;border-radius:9px;background:#22c55e0c;color:#86efac;font-size:11px;line-height:1.5}
 .auth-card>.text-button{display:block;text-align:center;margin:12px auto 0}
 .auth-card>a.text-button{display:block;text-align:center;margin:16px auto 0}
+
+
+.integration-panel{margin-top:16px}
+.integration-status-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px;border:1px solid #ffffff16;border-radius:11px;background:#111116}
+.integration-status-row strong{font-size:12px}.integration-status-row small{margin-left:auto;color:#a1a1aa;font-size:10px}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 4px #f59e0b20}
+.status-dot.pending{background:#f59e0b}
+.integration-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.integration-checks>div{display:flex;justify-content:space-between;gap:10px;padding:11px;border:1px solid #ffffff12;border-radius:9px;background:#141419;font-size:10px}
+.integration-checks span{color:#a1a1aa}.check-ready{color:#86efac}.check-pending{color:#facc15}
+.integration-next-steps{display:grid;gap:8px;margin:14px 0 0;padding-left:19px;color:#d4d4d8;font-size:11px;line-height:1.55}
+@media(max-width:720px){.integration-checks{grid-template-columns:1fr}.integration-status-row small{width:100%;margin-left:19px}}

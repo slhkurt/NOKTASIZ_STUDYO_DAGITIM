@@ -39,6 +39,7 @@ Production Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTIO
 - GET /api/v1/songs/{song_id}/metadata/versions
 - POST /api/v1/uploads/audio
 - POST /api/v1/uploads/cover
+- GET /api/v1/distribution/integration-status
 - GET /api/v1/distribution/platforms
 - POST /api/v1/distribution/requests
 - GET /api/v1/distribution/requests
@@ -81,6 +82,13 @@ pytest
 - 1.1: Kaynak gelir raporları için komisyon oranı snapshot'ı, para birimi bazlı sanatçı payı hesaplama defteri, hesaplama geçmişi ve kullanıcı sahipliği kontrolleri.
 - 1.2: Tek kullanımlık e-posta doğrulama ve şifre sıfırlama token'ları, SMTP adaptörü, doğrulama zorunluluğu (production), şifre sıfırlamada tüm oturumların iptali ve hesap kurtarma arayüzleri.
 - 1.3: Production Docker imajları, non-root backend, Nginx reverse proxy, healthcheck'ler, production Compose dosyası, production ayar doğrulaması ve CI container build.
+- 1.4: Yetkili dağıtım ortağı yapılandırma hazırlığı, güvenli durum API'si, gizli anahtarların UI'dan ayrılması, sandbox/production ayrımı ve sanatçı panelinde bağlantı hazırlık merkezi.
 
-## Bilinen sınırlar
+## Dağıtım ortağı yapılandırması (1.4)
+
+DISTRIBUTION_PROVIDER_CODE, DISTRIBUTION_PROVIDER_API_BASE_URL, DISTRIBUTION_PROVIDER_API_TOKEN ve DISTRIBUTION_PROVIDER_WEBHOOK_SECRET yalnızca sunucu ortamında veya secret manager içinde tutulmalıdır. Dört alan birlikte verilmelidir; production ortamında API adresi HTTPS olmalı ve kimlik bilgileri en az 32 karakter olmalıdır. GET /api/v1/distribution/integration-status kullanıcıya yalnızca yapılandırma bayraklarını ve hazırlık durumunu döndürür; hiçbir sırrı döndürmez.
+
+Bu sürümde vendor-specific API adapter, gerçek release submission ve webhook doğrulama/işleme etkin değildir. Partner kodu ve API sözleşmesi seçilmeden rastgele endpoint veya imza formatı varsayılmaz. Kimlik bilgileri girilmiş olsa bile canlı teslimat açılmaz; önce resmi partner dokümanı, sandbox testleri, durum eşlemesi, retry/idempotency ve webhook güvenlik incelemesi tamamlanmalıdır.
+
+## Açık kaynak ve DDEX değerlendirmesi\n\nStardust Distro (MIT lisanslı, Vue/Firebase tabanlı) referans proje olarak incelenmiştir. Mevcut React/FastAPI/PostgreSQL mimarisi korunur; upstream kodu bu aşamada kopyalanmaz. Mimari uyum, Alpha olgunluk seviyesi ve DDEX lisans koşulları nedeniyle yalnızca uygun tasarım fikirleri değerlendirilir. Ayrıntı: [Açık kaynak değerlendirmesi ve DDEX entegrasyon kararı](docs/OPEN_SOURCE_AND_DDEX_EVALUATION.md). Ticari DDEX kullanımı için gerekli Implementation Licence alınmadan canlı ERN dağıtımı etkinleştirilmez.\n\n## Bilinen sınırlar
 0.6 iç inceleme talebi gerçek platform teslimatı değildir. Yetkili dağıtım ortağı ve partner API erişimi bulunmamaktadır. Analitik raporları kullanıcı tarafından sağlanan kaynak dosyalardan gelir; otomatik Spotify/Apple/Meta rapor API bağlantısı yoktur. Dosyalar yerel depolamadadır; üretim için S3, resumable upload ve virüs taraması gerekir. Finansal veriler brüt rapor satırları ve komisyon sonrası tahmini sanatçı payıdır; vergiler, stopaj, işlem masrafları ve ödemeler hesaplanmaz. 1.1 geliştirme komisyon varsayılanı %15'tir ve üretimde imzalı sözleşmeye göre ayarlanmalıdır. SMTP_HOST, SMTP_FROM_EMAIL ve ilgili kimlik bilgileri tanımlanmadan üretim e-postaları gönderilemez. E-posta doğrulama/şifre sıfırlama akışları SMTP yapılandırmasına bağlıdır. Production Docker/Compose altyapısı hazırlanmıştır ancak canlı sunucuya dağıtım yapılmamıştır. Gerçek domain, TLS reverse proxy, SMTP hesabı, yedekleme ve güvenli secret yönetimi operatör tarafından yapılandırılmalıdır. Ürün üretime hazır sertifikasyonu almış değildir.

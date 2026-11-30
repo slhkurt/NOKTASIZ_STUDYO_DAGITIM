@@ -1,0 +1,40 @@
+# Açık kaynak değerlendirmesi ve DDEX entegrasyon kararı
+
+## Karar özeti
+
+NOKTASIZ STÜDYO'nun mevcut React + FastAPI + PostgreSQL mimarisi korunur. Stardust Distro, MIT lisanslı bir referans proje olarak incelenmiştir; mevcut uygulamanın yerine taşınmayacak ve Firebase/Vue tabanlı tam yığın kodu doğrudan kopyalanmayacaktır.
+
+Upstream proje: https://github.com/daddykev/stardust-distro
+
+## Stardust Distro incelemesi
+
+- Depo LICENSE dosyası MIT lisansıdır. Yeniden kullanımda telif ve lisans bildirimi korunmalıdır.
+- package.json sürümü 1.0.5 ve depo README'sindeki durum rozeti Alpha olarak işaretlenmiştir.
+- Teknoloji yığını Vue 3, Firebase Auth/Firestore/Storage ve Firebase Functions v2'dir.
+- Bu yapı mevcut FastAPI, SQLAlchemy ve PostgreSQL sistemimizle doğrudan uyumlu değildir; komple taşımak çift kimlik doğrulama, çift veri modeli ve operasyonel karmaşıklık yaratır.
+- Proje README'si ERN üretimi, teslimat protokolleri, katalog ve test özellikleri beyan ediyor. Bu iddialar upstream kodu, testleri, bağımlılıkları ve gerçek DSP sözleşmeleri ayrıca denetlenmeden üretim kabiliyeti kabul edilmez.
+- Bu aşamada upstream kodu kopyalanmamıştır. İhtiyaç duyulan DDEX/teslimat sınırları mevcut backend içinde bağımsız modüller olarak uygulanacaktır.
+
+## DDEX uyumluluğu ve lisans kapısı
+
+DDEX'in güncel ERN standardı 4.3.2'dir. DDEX, ilk kez uygulama geliştirenlerin en güncel standardı kullanmasını ve canlıya geçmeden önce DDEX Implementation Licence edinmesini açıkça belirtir.
+
+Kaynaklar:
+- https://kb.ddex.net/implementing-each-standard/electronic-release-notification-message-suite-%28ern%29/
+- https://kb.ddex.net/reference-material/standards-specifications/
+- https://kb.ddex.net/implementing-each-standard/best-practices-for-all-ddex-standards/guidance-on-xml-issues/locations-of-xsds/
+
+DDEX Evaluation Licence yalnızca kurum içi değerlendirme amacıyla sınırlıdır ve ticari kullanıma izin vermez. Bu nedenle Implementation Licence/uygun yazılı izin alınmadan ticari dağıtım hizmetinde ERN uygulamasını canlıya açmayacağız.
+
+## Uygulama planı
+
+1. Mevcut katalog ve metadata modelini koru; DDEX alan eşlemesini ayrı bir katmanda tanımla.
+2. DDEX ERN 4.3.2 için message/profile/AVS kurallarını lisans ve partner profili netleştikten sonra uygula.
+3. XML üretimini XSD ve profil iş kurallarıyla doğrula; yalnızca iyi biçimlenmiş XML üretmek DDEX uyumluluğu anlamına gelmez.
+4. DSP/aggregator teslimatını vendor adapter arayüzü arkasında tut. Her adapter yalnızca resmi partner API/FTP/SFTP sözleşmesiyle etkinleştirilsin.
+5. Sandbox teslimat, idempotency, retry/backoff, webhook imza doğrulama, replay koruması ve audit event testleri geçmeden canlı teslimatı açma.
+6. Partner erişimi alınana kadar uygulama yalnızca iç inceleme ve test paketleri üretir; Spotify/Apple/YouTube/Meta'ya teslimat yaptığını iddia etmez.
+
+## Mevcut 1.4 kapsamı
+
+1.4 sürümünde güvenli entegrasyon durumu endpoint'i ve arayüzü bulunur. API adapter, canlı release submission ve webhook işleme etkin değildir. RouteNote yalnızca potansiyel bir ticari adaydır; API erişimi veya partner onayı alınmış değildir.
