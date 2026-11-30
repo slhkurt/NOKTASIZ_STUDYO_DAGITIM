@@ -30,11 +30,13 @@ def test_production_settings_accept_explicit_secure_configuration():
     [
         {"secret_key": "development-only-secret-key-change-before-production-2026"},
         {"database_url": "sqlite:///./local.db"},
+        {"database_url": "mysql://app:password@db/app"},
         {"cors_origins": "*"},
         {"cors_origins": "http://studio.example.com"},
         {"public_app_url": "http://studio.example.com"},
         {"smtp_host": None},
         {"smtp_from_email": None},
+        {"smtp_starttls": False},
     ],
 )
 def test_production_settings_reject_insecure_or_incomplete_values(overrides):
