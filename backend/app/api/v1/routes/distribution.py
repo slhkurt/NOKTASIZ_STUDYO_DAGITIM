@@ -16,6 +16,7 @@ from app.models.song import Song
 from app.models.song_asset import SongAsset
 from app.models.song_rights import SongRights
 from app.models.user import User
+from app.core.config import settings
 from app.schemas.distribution import DistributionRequestCreate, DistributionRequestResponse
 
 router = APIRouter()
@@ -43,6 +44,46 @@ def serialize_request(db: Session, request: DistributionRequest) -> dict:
             "created_at": item.created_at
         } for item in items]
     }
+
+@router.get("/integration-status")
+def get_integration_status(user: User = Depends(get_current_user)):
+    """Expose safe configuration readiness without disclosing partner credentials."""
+    fields = {
+        "provider_code": bool(settings.distribution_provider_code),
+        "api_base_url": bool(settings.distribution_provider_api_base_url),
+        "api_token": bool(settings.distribution_provider_api_token),
+        "webhook_secret": bool(settings.distribution_provider_webhook_secret),
+    }
+    configured_count = sum(fields.values())
+    if configured_count == 0:
+        state = "awaiting_partner"
+        next_steps = [
+            "Select an authorized distribution partner and review its official API contract.",
+            "Obtain production and sandbox credentials directly from that partner.",
+            "Implement and test the vendor-specific adapter and webhook signature protocol.",
+        ]
+    elif configured_count < len(fields):
+        state = "configuration_incomplete"
+        next_steps = ["Complete the partner configuration in the server secret manager."]
+    else:
+        state = "adapter_pending"
+        next_steps = [
+            "Credentials are configured, but a vendor-specific adapter is not yet implemented.",
+            "Validate the partner API contract, OAuth/signature scheme, retry policy and release status mapping.",
+            "Run sandbox contract tests before enabling any live submission.",
+        ]
+    return {
+        "state": state,
+        "provider_code": settings.distribution_provider_code,
+        "sandbox": settings.distribution_provider_sandbox,
+        "configured_fields": fields,
+        "configured": configured_count == len(fields),
+        "adapter_available": False,
+        "live_delivery_enabled": False,
+        "webhook_processing_enabled": False,
+        "next_steps": next_steps,
+    }
+
 
 @router.get("/platforms")
 def list_platforms(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
