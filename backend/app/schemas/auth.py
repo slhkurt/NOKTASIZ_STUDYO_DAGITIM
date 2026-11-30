@@ -9,6 +9,16 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
 
+class EmailActionRequest(BaseModel):
+    email: EmailStr
+
+class TokenActionRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=256)
+
+class PasswordResetConfirmRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=256)
+    new_password: str = Field(min_length=12, max_length=128)
+
 class UserResponse(BaseModel):
     id: int
     email: EmailStr

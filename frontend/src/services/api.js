@@ -16,6 +16,10 @@ export async function getSystemVersion(){const {data}=await api.get("/system/ver
 export async function refreshSession(){const {data}=await api.post("/auth/refresh");setAccessToken(data.access_token);return data;}
 export async function login(credentials){const {data}=await api.post("/auth/login",credentials);setAccessToken(data.access_token);return data;}
 export async function registerAccount(details){const {data}=await api.post("/auth/register",details);return data;}
+export async function verifyEmail(payload){const {data}=await api.post("/auth/verify-email",payload);return data;}
+export async function resendVerification(payload){const {data}=await api.post("/auth/resend-verification",payload);return data;}
+export async function requestPasswordReset(payload){const {data}=await api.post("/auth/password-reset/request",payload);return data;}
+export async function confirmPasswordReset(payload){const {data}=await api.post("/auth/password-reset/confirm",payload);return data;}
 export async function logout(){try{await api.post("/auth/logout");}finally{setAccessToken(null);}}
 export async function listArtists(){const {data}=await api.get("/artists");return data;}
 export async function createArtist(payload){const {data}=await api.post("/artists",payload);return data;}
