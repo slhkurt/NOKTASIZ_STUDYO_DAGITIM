@@ -1,6 +1,8 @@
 from fastapi import APIRouter
-from app.api.v1.routes import health, system
+from app.api.v1.routes import artists, auth, health, system
 
 api_router = APIRouter()
 api_router.include_router(health.router, tags=["Health"])
 api_router.include_router(system.router, prefix="/system", tags=["System"])
+api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
+api_router.include_router(artists.router, prefix="/artists", tags=["Artists"])

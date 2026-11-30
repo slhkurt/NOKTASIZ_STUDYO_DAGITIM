@@ -31,4 +31,7 @@ pytest
 ```
 
 ## Sürüm durumu
-0.1 temel altyapı başlangıcıdır. Kimlik doğrulama, müzik dağıtımı, analitik ve gerçek platform ortaklığı henüz uygulanmamıştır. Bu özellikler tamamlanmadan ürün üretime hazır olarak değerlendirilmemelidir.
+- 0.1: React/Vite + FastAPI + PostgreSQL/Docker altyapısı, health uç noktaları ve CI.
+- 0.2: Argon2id parola hashleme, JWT access token, HttpOnly refresh cookie rotasyonu, kullanıcı oturumları ve sahiplik kontrollü çoklu sanatçı profilleri.
+
+E-posta doğrulama/parola sıfırlama sağlayıcısı, müzik kataloğu, dosya yükleme, dağıtım ortaklığı, analitik ve finans modülleri henüz tamamlanmamıştır. Ürün üretime hazır olarak değerlendirilmemelidir.
