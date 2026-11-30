@@ -11,4 +11,4 @@ def test_health_returns_database_status():
 def test_version_endpoint():
     response = client.get("/api/v1/system/version")
     assert response.status_code == 200
-    assert response.json()["version"] == "1.2.0"
+    assert response.json()["version"] == "1.3.0"
