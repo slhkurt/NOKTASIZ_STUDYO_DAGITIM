@@ -25,6 +25,8 @@
 - Şarkı satırı kilidi, davet oluşturma ve kabul sırasında pay rezervasyonlarının eşzamanlı olarak aşılmasını önlemeye yardımcı olur.
 
 ## Sınırlar
+
+Davet payı, manuel split kayıtlarıyla aynı şarkı düzeyindeki %100 tahsis kontrolüne tabidir.
 - Bu özellik hukuki hak sahipliğini, sözleşmenin geçerliliğini, kimlik/KYC durumunu veya vergi yükümlülüklerini doğrulamaz.
 - Kabul edilen paylar yalnızca dahili hakediş hesaplamasında kullanılır; banka hesabı, ödeme talimatı veya otomatik ödeme oluşturulmaz.
 - Gelir/hakediş tutarları içe aktarılan platform raporlarından türetilen tahminlerdir; DSP tarafından onaylanmış ödeme belgesi değildir.
