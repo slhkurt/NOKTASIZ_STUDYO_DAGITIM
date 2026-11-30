@@ -37,7 +37,8 @@ function Studio({user,onLogout}){
  const [assets,setAssets]=useState([]),[artistName,setArtistName]=useState(""),[songTitle,setSongTitle]=useState("");
  const [metadata,setMetadata]=useState({title:"",alternate_title:"",genre:"",subgenre:"",language:"tr",release_date:"",composer:"",lyricist:"",producer:"",label:"",copyright_owner:"",phonogram_copyright:"",copyright_notice:"",version:"",lyrics:"",explicit:false});
  const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
- const [validation,setValidation]=useState(null);\n const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]);
+ const [validation,setValidation]=useState(null);
+ const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]);
  const [audio,setAudio]=useState(null),[cover,setCover]=useState(null),[audioProgress,setAudioProgress]=useState(0),[coverProgress,setCoverProgress]=useState(0);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
  async function load(){
@@ -92,7 +93,8 @@ function Studio({user,onLogout}){
   try{await cancelDistributionRequest(id);setDistributionRequests(await listDistributionRequests());setNotice("İç incelemedeki dağıtım talebi iptal edildi.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
-\n async function sendFile(kind,file){
+
+ async function sendFile(kind,file){
   if(!selectedSong||!file)return;
   setBusy(true);setError("");setNotice("");
   const progress=kind==="audio"?setAudioProgress:setCoverProgress;
