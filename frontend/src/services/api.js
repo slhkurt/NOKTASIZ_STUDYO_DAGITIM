@@ -106,3 +106,9 @@ export async function listDistributionJobs(requestId){const {data}=await api.get
 
 export async function getDDEXSchemaStatus(){const {data}=await api.get("/distribution/ddex/schema-status");return data;}
 export async function requeueDistributionJob(requestId,jobId){const {data}=await api.post(`/distribution/requests/${requestId}/jobs/${jobId}/requeue`);return data;}
+
+export async function listSongContributors(songId){const {data}=await api.get(`/songs/${songId}/contributors`);return data;}
+export async function createSongContributor(songId,payload){const {data}=await api.post(`/songs/${songId}/contributors`,payload);return data;}
+export async function updateSongContributor(songId,contributorId,payload){const {data}=await api.patch(`/songs/${songId}/contributors/${contributorId}`,payload);return data;}
+export async function deleteSongContributor(songId,contributorId){const {data}=await api.delete(`/songs/${songId}/contributors/${contributorId}`);return data;}
+export async function getSongRightsHistory(songId){const {data}=await api.get(`/songs/${songId}/rights/history`);return data;}
