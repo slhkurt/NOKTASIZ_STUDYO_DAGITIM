@@ -159,8 +159,9 @@ def create_song_royalty_split(song_id: int, payload: SongRoyaltySplitCreate, db:
     song = owned_song(db, song_id, user)
     db.scalar(select(Song).where(Song.id == song.id).with_for_update())
     current = db.scalar(select(func.coalesce(func.sum(SongRoyaltySplit.share_bps), 0)).where(SongRoyaltySplit.song_id == song_id)) or 0
-    if current + payload.share_bps > 10000:
-        raise HTTPException(status_code=422, detail={"message": "Katkıcı payları toplamı %100'ü aşamaz.", "current_share_bps": current, "reserved_invitation_share_bps": reserved, "remaining_share_bps": 10000 - current - reserved})
+    reserved = db.scalar(select(func.coalesce(func.sum(RoyaltySplitInvitation.share_bps), 0)).where(RoyaltySplitInvitation.song_id == song_id, RoyaltySplitInvitation.status == "pending")) or 0
+    if current + reserved + payload.share_bps > 10000:
+        raise HTTPException(status_code=422, detail={"message": "Katkıcı ve bekleyen davet payları toplamı %100'ü aşamaz.", "current_share_bps": current, "reserved_invitation_share_bps": reserved, "remaining_share_bps": 10000 - current - reserved})
     row = SongRoyaltySplit(song_id=song_id, **payload.model_dump())
     db.add(row)
     db.commit()
