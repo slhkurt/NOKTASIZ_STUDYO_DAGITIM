@@ -18,7 +18,8 @@ def test_build_ern_draft_contains_core_lists_and_metadata():
     root = ET.fromstring(xml)
 
     assert root.tag == f"{{{ERN_NS}}}NewReleaseMessage"
-    assert root.attrib["MessageSchemaVersionId"] == "ern/43"
+    assert root.attrib["MessageSchemaVersionId"] == "ern/432"
+    assert root.attrib["AvsVersionId"] == "6"
     assert root.find(f"{{{ERN_NS}}}MessageHeader") is not None
     assert root.find(f"{{{ERN_NS}}}ResourceList") is not None
     assert root.find(f"{{{ERN_NS}}}ReleaseList") is not None

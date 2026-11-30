@@ -103,3 +103,6 @@ export async function registerAlbumUpc(albumId,payload){const {data}=await api.p
 export async function listSongIdentifiers(songId){const {data}=await api.get(`/identifiers/songs/${songId}`);return data;}
 export async function listAlbumIdentifiers(albumId){const {data}=await api.get(`/identifiers/albums/${albumId}`);return data;}
 export async function listDistributionJobs(requestId){const {data}=await api.get(`/distribution/requests/${requestId}/jobs`);return data;}
+
+export async function getDDEXSchemaStatus(){const {data}=await api.get("/distribution/ddex/schema-status");return data;}
+export async function requeueDistributionJob(requestId,jobId){const {data}=await api.post(`/distribution/requests/${requestId}/jobs/${jobId}/requeue`);return data;}

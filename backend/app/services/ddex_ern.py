@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from xml.etree import ElementTree as ET
 
-ERN_NS = "http://ddex.net/xml/ern/43"
+ERN_NS = "http://ddex.net/xml/ern/432"
 ET.register_namespace("", ERN_NS)
 
 
@@ -26,11 +26,12 @@ def _add(parent: ET.Element, name: str, value: object | None) -> ET.Element | No
 
 
 def build_ern_draft(*, song, artist, album=None, audio=None, cover=None,
-                    message_id: str | None = None) -> bytes:
-    """Build a deterministic, human-inspectable ERN 4.3 namespace draft."""
+                    message_id: str | None = None, avs_version_id: str = "6") -> bytes:
+    """Build an internal ERN 4.3.2 namespace draft; profile conformance is not implied."""
     root = ET.Element(_tag("NewReleaseMessage"), {
-        "MessageSchemaVersionId": "ern/43",
+        "MessageSchemaVersionId": "ern/432",
         "LanguageAndScriptCode": song.language or "en",
+        "AvsVersionId": avs_version_id,
     })
     header = ET.SubElement(root, _tag("MessageHeader"))
     sender = ET.SubElement(header, _tag("MessageSender"))
