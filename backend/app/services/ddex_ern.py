@@ -31,7 +31,7 @@ def build_ern_draft(*, song, artist, album=None, audio=None, cover=None,
     root = ET.Element(_tag("NewReleaseMessage"), {
         "MessageSchemaVersionId": "ern/432",
         "LanguageAndScriptCode": song.language or "en",
-        "AvsVersionId": "4",
+        "AvsVersionId": "6",
     })
     header = ET.SubElement(root, _tag("MessageHeader"))
     sender = ET.SubElement(header, _tag("MessageSender"))
