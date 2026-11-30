@@ -1,5 +1,5 @@
 import csv
-import io
+import io\nimport re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from openpyxl import load_workbook
@@ -83,14 +83,14 @@ def parse_revenue(value) -> Decimal:
 
 def parse_currency(value) -> str:
     code = str(value).strip().upper()
-    if len(code) != 3 or not code.isalpha():
+    if len(code) != 3 or not code.isalpha() or not code.isascii():
         raise ValueError("Para birimi üç harfli ISO kodu olmalıdır.")
     return code
 
 def parse_row(row: dict) -> dict:
     isrc = str(row.get("isrc") or "").strip().upper()
-    if len(isrc) != 12:
-        raise ValueError("ISRC 12 karakter olmalıdır.")
+    if not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{3}[0-9]{7}", isrc):
+        raise ValueError("ISRC biçimi geçersiz.")
     return {
         "isrc": isrc,
         "metric_date": parse_date(row.get("date")),
