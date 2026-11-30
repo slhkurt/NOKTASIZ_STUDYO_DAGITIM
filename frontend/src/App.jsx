@@ -265,10 +265,24 @@ function Studio({user,onLogout}){
  </div>;
 }
 
-export default function App(){
+
+function PublicSmartLink({slug}){
+ const [link,setLink]=useState(null),[error,setError]=useState("");
+ useEffect(()=>{getPublicSmartLink(slug).then(setLink).catch(e=>setError(explain(e)));},[slug]);
+ const apiBase=import.meta.env.VITE_API_BASE_URL||"http://localhost:8000/api/v1";
+ return <main className="public-link-shell"><section className="public-link-card"><div className="auth-symbol"><Disc3 size={27}/></div><p className="eyebrow">NOKTASIZ · SMART LINK</p>{error?<h1>{error}</h1>:!link?<h1>Bağlantı açılıyor…</h1>:<><h1>{link.song_title}</h1><p className="muted">{link.artist_name}</p><div className="public-platforms">{link.destinations.map(item=><a key={item.platform_code} href={apiBase+"/smart-links/public/"+slug+"/go/"+item.platform_code}>{item.platform_name}<span>Dinle ↗</span></a>)}</div></>}<small>Bağımsız müzik · NOKTASIZ STÜDYO</small></section></main>;
+}
+
+function AuthenticatedApp(){
  const [user,setUser]=useState(null),[checking,setChecking]=useState(true);
  useEffect(()=>{refreshSession().then(result=>setUser(result.user)).catch(()=>setAccessToken(null)).finally(()=>setChecking(false));},[]);
  async function signOut(){await logout();setUser(null);}
  if(checking)return <main className="shell"><div className="loading-state"><Disc3 className="spin"/><p>Stüdyo hazırlanıyor…</p></div></main>;
  return <main className="shell">{user?<Studio user={user} onLogout={signOut}/>:<><header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Disc3 size={22}/></span><span>NOKTASIZ <b>STÜDYO</b></span></a><span className="environment">ARTIST WORKSPACE</span></header><AuthScreen onAuthenticated={setUser}/><div className="auth-foot"><Activity size={15}/> Güvenli oturum · Ücretsiz sanatçı hesabı · Bağımsız müzik için</div></>}</main>;
+}
+
+export default function App(){
+ const publicMatch=typeof window!=="undefined"?window.location.pathname.match(/^\/s\/([a-z0-9-]+)$/):null;
+ if(publicMatch)return <PublicSmartLink slug={publicMatch[1]}/>;
+ return <AuthenticatedApp/>;
 }
