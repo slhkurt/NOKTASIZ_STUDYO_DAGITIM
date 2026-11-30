@@ -354,7 +354,7 @@ def _serialize_royalty_calculation(db: Session, calculation: RoyaltyCalculation)
             "gross_revenue": str(row.gross_revenue),
             "commission_amount": str(row.commission_amount),
             "artist_share_amount": str(row.artist_share_amount),
-            "catalog_owner_amount": str((Decimal(row.artist_share_amount) - split_total).quantize(Decimal("0.000001"))),
+            "catalog_owner_amount": str(max(Decimal("0.000000"), Decimal(row.artist_share_amount) - split_total).quantize(Decimal("0.000001"))),
             "currency": row.currency,
             "splits": [{
                 "beneficiary_name": split.beneficiary_name,
@@ -475,8 +475,11 @@ def calculate_report_royalties(report_id: int, db: Session = Depends(get_db), us
             .where(SongRoyaltySplit.song_id == item.song_id)
             .order_by(SongRoyaltySplit.id)
         ).all()
+        remaining_share = artist_share
         for split in splits:
             split_amount = (artist_share * Decimal(split.share_bps) / Decimal(10000)).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+            split_amount = min(split_amount, remaining_share)
+            remaining_share -= split_amount
             db.add(RoyaltyCalculationSplit(
                 calculation_item_id=calculation_item.id,
                 beneficiary_name=split.beneficiary_name,
