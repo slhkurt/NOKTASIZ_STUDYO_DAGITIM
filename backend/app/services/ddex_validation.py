@@ -41,7 +41,7 @@ def validate_ern_xml(xml_bytes: bytes, schema_path: str | Path | None) -> dict:
             "valid": valid,
             "errors": errors,
         }
-    except (OSError, etree.XMLSyntaxError, etree.XMLSchemaParseError, ValueError) as exc:
+    except (OSError, etree.XMLSyntaxError, etree.XMLSchemaError, ValueError) as exc:
         return {
             "status": "validator_error",
             "valid": False,
