@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2 } from "lucide-react";
-import { acceptSongRights, createArtist, createSong, getSongRights, listArtists, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, setAccessToken, updateSong, uploadSongAsset, validateSongMetadata } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createDistributionRequest, createSong, getSongRights, listArtists, listDistributionRequests, listPlatforms, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, setAccessToken, updateSong, uploadSongAsset, validateSongMetadata } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -38,6 +38,7 @@ function Studio({user,onLogout}){
  const [metadata,setMetadata]=useState({title:"",alternate_title:"",genre:"",subgenre:"",language:"tr",release_date:"",composer:"",lyricist:"",producer:"",label:"",copyright_owner:"",phonogram_copyright:"",copyright_notice:"",version:"",lyrics:"",explicit:false});
  const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
  const [validation,setValidation]=useState(null);
+ const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]);
  const [audio,setAudio]=useState(null),[cover,setCover]=useState(null),[audioProgress,setAudioProgress]=useState(0),[coverProgress,setCoverProgress]=useState(0);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
  async function load(){
@@ -46,7 +47,7 @@ function Studio({user,onLogout}){
    setSelectedArtist(current=>current||String(a[0]?.id||""));
    setSelectedSong(current=>current||String(s[0]?.id||""));
  }
- useEffect(()=>{load().catch(e=>setError(explain(e)));},[]);
+ useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));listDistributionRequests().then(setDistributionRequests).catch(()=>{});},[]);
  useEffect(()=>{
   if(!selectedSong){setAssets([]);setValidation(null);return;}
   listSongAssets(selectedSong).then(setAssets).catch(()=>setAssets([]));
@@ -81,6 +82,18 @@ function Studio({user,onLogout}){
   try{setValidation(await validateSongMetadata(selectedSong));}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
+
+ async function submitDistribution(){
+  if(!selected||!selectedPlatforms.length)return;setBusy(true);setError("");setNotice("");
+  try{await createDistributionRequest({artist_id:selected.artist_id,song_id:selected.id,platform_codes:selectedPlatforms,idempotency_key:crypto.randomUUID()});setDistributionRequests(await listDistributionRequests());setNotice("Talebin NOKTASIZ iç inceleme kuyruğuna alındı. Henüz harici müzik platformlarına teslim edilmedi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function cancelDistribution(id){
+  setBusy(true);setError("");setNotice("");
+  try{await cancelDistributionRequest(id);setDistributionRequests(await listDistributionRequests());setNotice("İç incelemedeki dağıtım talebi iptal edildi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+
  async function sendFile(kind,file){
   if(!selectedSong||!file)return;
   setBusy(true);setError("");setNotice("");
@@ -148,6 +161,15 @@ function Studio({user,onLogout}){
      <div className="upload-tile"><div className="tile-icon"><ImageIcon/></div><h3>Kapak görseli</h3><p>JPG veya PNG · Kare · En az 1400 × 1400 px · 15 MB</p><label className="file-picker">Görsel seç<input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={e=>setCover(e.target.files?.[0]||null)}/></label>{cover&&<div className="file-picked">{cover.name}<button onClick={()=>setCover(null)} type="button">×</button></div>}{cover&&<button className="secondary-button" disabled={busy} onClick={()=>sendFile("cover",cover)}>Kapağı yükle</button>}{coverProgress>0&&coverProgress<100&&<div className="progress"><i style={{width:coverProgress+"%"}}/></div>}{assetByKind.cover&&<small className="asset-info">Doğrulandı · {assetByKind.cover.width} × {assetByKind.cover.height} · JPEG</small>}</div>
     </div>
    </>}
+  </section>
+
+  <section className="panel distribution-panel">
+   <div className="panel-heading"><div><span className="step">04</span><h2>Dağıtım merkezi</h2></div><Radio/></div>
+   <p className="muted distribution-note">Hazır olan şarkını hedef platformlar için NOKTASIZ incelemesine gönderebilirsin. Bu işlem platformlara otomatik teslimat yapmaz.</p>
+   <div className="platform-grid">{platforms.map(platform=><label className="platform-choice" key={platform.code}><input type="checkbox" checked={selectedPlatforms.includes(platform.code)} onChange={e=>setSelectedPlatforms(prev=>e.target.checked?[...prev,platform.code]:prev.filter(code=>code!==platform.code))}/><span>{platform.name}</span></label>)}</div>
+   <button className="primary-button" disabled={busy||!selected||selectedPlatforms.length===0} onClick={submitDistribution}>İç inceleme talebi oluştur</button>
+   <div className="request-list"><strong>Dağıtım taleplerim</strong>{distributionRequests.length===0?<p className="helper">Henüz dağıtım talebin yok.</p>:distributionRequests.map(request=><article className="request-row" key={request.id}><div><b>Talep #{request.id}</b><small>{request.items.map(item=>item.platform_name).join(" · ")}</small><span>{request.status==="pending_review"?"NOKTASIZ iç incelemesinde":request.status==="cancelled"?"İptal edildi":request.status}</span></div>{request.status==="pending_review"&&<button className="text-button" type="button" disabled={busy} onClick={()=>cancelDistribution(request.id)}>İptal et</button>}</article>)}</div>
+   <p className="distribution-disclaimer">Gerçek dağıtım ortağı ve yetkili teslim entegrasyonu henüz bağlı değil. Bu nedenle yayın bağlantısı, platform onayı veya gerçek teslimat durumu üretilmez.</p>
   </section>
   <div className="trust-note"><ShieldCheck size={17}/><span>Dosyalar özel depolamada saklanır. Yüklenen dosyalar yalnızca yetkili hesabın tarafından erişilebilir. Bu aşama müzik platformlarına dağıtım yapmaz.</span></div>
   <footer>NOKTASIZ STÜDYO · Ücretsiz sanatçı hesabı · v0.4.0</footer>

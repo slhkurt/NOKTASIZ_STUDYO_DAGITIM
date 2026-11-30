@@ -1,0 +1,83 @@
+import io
+import wave
+from PIL import Image
+from fastapi.testclient import TestClient
+from app.main import app
+
+client = TestClient(app)
+
+def wav_bytes():
+    stream = io.BytesIO()
+    with wave.open(stream, "wb") as wav:
+        wav.setnchannels(2)
+        wav.setsampwidth(2)
+        wav.setframerate(44100)
+        wav.writeframes(b"\x00\x00\x00\x00" * 4410)
+    return stream.getvalue()
+
+def cover_bytes():
+    stream = io.BytesIO()
+    Image.new("RGB", (3000, 3000), "black").save(stream, format="PNG")
+    return stream.getvalue()
+
+def test_distribution_request_is_internal_only_and_idempotent():
+    email = "distribution-owner@example.com"
+    assert client.post("/api/v1/auth/register", json={"email": email, "password": "StrongPassphrase!2026"}).status_code == 201
+    login = client.post("/api/v1/auth/login", json={"email": email, "password": "StrongPassphrase!2026"})
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    artist = client.post("/api/v1/artists", headers=headers, json={"stage_name": "NOKTASIZ"})
+    artist_id = artist.json()["id"]
+    song_payload = {
+        "artist_id": artist_id, "title": "Release Test", "genre": "Rap", "language": "tr",
+        "release_date": "2026-12-10", "composer": "NOKTASIZ", "lyricist": "NOKTASIZ",
+        "producer": "NOKTASIZ", "label": "NOKTASIZ", "copyright_owner": "NOKTASIZ",
+        "phonogram_copyright": "NOKTASIZ", "copyright_notice": "NOKTASIZ"
+    }
+    song = client.post("/api/v1/songs", headers=headers, json=song_payload)
+    assert song.status_code == 201, song.text
+    song_id = song.json()["id"]
+    audio = client.post("/api/v1/uploads/audio", headers=headers, data={"song_id": song_id}, files={"file": ("master.wav", wav_bytes(), "audio/wav")})
+    assert audio.status_code == 201, audio.text
+    cover = client.post("/api/v1/uploads/cover", headers=headers, data={"song_id": song_id}, files={"file": ("cover.png", cover_bytes(), "image/png")})
+    assert cover.status_code == 201, cover.text
+    rights = client.post(f"/api/v1/songs/{song_id}/rights", headers=headers, json={
+        "owner_confirmation": True, "distribution_permission": True, "samples_cleared": True,
+        "beats_licensed": True, "contract_version": "draft-0.1"
+    })
+    assert rights.status_code == 201, rights.text
+
+    platforms = client.get("/api/v1/distribution/platforms", headers=headers)
+    assert platforms.status_code == 200
+    assert {p["code"] for p in platforms.json()} >= {"spotify", "apple_music", "youtube_music", "tiktok", "meta"}
+    payload = {"artist_id": artist_id, "song_id": song_id, "platform_codes": ["spotify", "youtube_music"], "idempotency_key": "release-test-2026-01"}
+    submitted = client.post("/api/v1/distribution/requests", headers=headers, json=payload)
+    assert submitted.status_code == 201, submitted.text
+    body = submitted.json()
+    assert body["mode"] == "internal_review"
+    assert body["is_demo"] is False
+    assert all(item["status"] == "pending_review" for item in body["items"])
+    assert all(item["external_release_id"] is None and item["platform_url"] is None for item in body["items"])
+    assert all("teslim edilmedi" in item["message"] for item in body["items"])
+
+    repeated = client.post("/api/v1/distribution/requests", headers=headers, json=payload)
+    assert repeated.status_code == 201, repeated.text
+    assert repeated.json()["id"] == body["id"]
+    listed = client.get("/api/v1/distribution/requests", headers=headers)
+    assert len(listed.json()) == 1
+    events = client.get("/api/v1/distribution/requests/" + str(body["id"]) + "/events", headers=headers)
+    assert events.status_code == 200
+    assert any(event["details"].get("external_submission") is False for event in events.json())
+    cancelled = client.post(f"/api/v1/distribution/requests/{body['id']}/cancel", headers=headers)
+    assert cancelled.status_code == 200
+    assert cancelled.json()["status"] == "cancelled"
+
+def test_distribution_rejects_missing_metadata_and_foreign_access():
+    email = "distribution-incomplete@example.com"
+    assert client.post("/api/v1/auth/register", json={"email": email, "password": "StrongPassphrase!2026"}).status_code == 201
+    login = client.post("/api/v1/auth/login", json={"email": email, "password": "StrongPassphrase!2026"})
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    artist = client.post("/api/v1/artists", headers=headers, json={"stage_name": "Artist"})
+    song = client.post("/api/v1/songs", headers=headers, json={"artist_id": artist.json()["id"], "title": "Incomplete"})
+    response = client.post("/api/v1/distribution/requests", headers=headers, json={"artist_id": artist.json()["id"], "song_id": song.json()["id"], "platform_codes": ["spotify"], "idempotency_key": "incomplete-0001"})
+    assert response.status_code == 422
+    assert "missing_fields" in response.json()["detail"]
