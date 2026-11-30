@@ -40,7 +40,8 @@ function Studio({user,onLogout}){
  const [validation,setValidation]=useState(null);
  const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]);
  const [reportFile,setReportFile]=useState(null),[reportPlatform,setReportPlatform]=useState("spotify"),[analyticsOverview,setAnalyticsOverview]=useState(null),[importJob,setImportJob]=useState(null);
- const [artistProfiles,setArtistProfiles]=useState([]),[profilePlatform,setProfilePlatform]=useState("spotify"),[profileUrl,setProfileUrl]=useState("");\n const [seoPlan,setSeoPlan]=useState(null),[seoLanguage,setSeoLanguage]=useState("tr");
+ const [artistProfiles,setArtistProfiles]=useState([]),[profilePlatform,setProfilePlatform]=useState("spotify"),[profileUrl,setProfileUrl]=useState("");
+ const [seoPlan,setSeoPlan]=useState(null),[seoLanguage,setSeoLanguage]=useState("tr");
  const [audio,setAudio]=useState(null),[cover,setCover]=useState(null),[audioProgress,setAudioProgress]=useState(0),[coverProgress,setCoverProgress]=useState(0);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
  async function load(){
