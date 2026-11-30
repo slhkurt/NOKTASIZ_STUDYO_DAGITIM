@@ -95,3 +95,5 @@ export async function updatePromotionalContent(contentId,body){const {data}=awai
 export async function createSmartLink(payload){const {data}=await api.post("/smart-links",payload);return data;}
 export async function listSmartLinks(){const {data}=await api.get("/smart-links");return data;}
 export async function getPublicSmartLink(slug){const {data}=await api.get(`/smart-links/public/${slug}`);return data;}
+
+export async function getDDEXErnDraft(requestId){const response=await api.get(`/distribution/requests/${requestId}/ddex-ern`,{responseType:"blob"});return response.data;}

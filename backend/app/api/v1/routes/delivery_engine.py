@@ -1,10 +1,12 @@
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.database.session import get_db
 from app.models.artist import Artist
+from app.models.album import Album
 from app.models.distribution_request import DistributionRequest
 from app.models.distribution_item import DistributionItem
 from app.models.platform import Platform
@@ -13,6 +15,7 @@ from app.models.song_asset import SongAsset
 from app.models.song_rights import SongRights
 from app.models.user import User
 from app.core.config import settings
+from app.services.ddex_ern import build_ern_draft
 
 router = APIRouter()
 
@@ -136,3 +139,47 @@ def get_distribution_package(request_id: int, db: Session = Depends(get_db), use
             "note": "Bu çıktı DDEX ERN mesajı değildir. İç sistem metadata manifestidir; DDEX Implementation Licence, doğru profil/XSD eşlemesi ve conformance testleri tamamlanmadan ERN olarak sunulamaz.",
         },
     }
+
+
+@router.get("/requests/{request_id}/ddex-ern")
+def download_ddex_ern_draft(
+    request_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Download an internal ERN XML draft; this is not a DSP submission."""
+    request = db.scalar(select(DistributionRequest).where(
+        DistributionRequest.id == request_id,
+        DistributionRequest.user_id == user.id,
+    ))
+    if request is None:
+        raise HTTPException(status_code=404, detail="Dağıtım talebi bulunamadı.")
+
+    song = _owned_song(db, request.song_id, user)
+    readiness = _readiness(db, song)
+    if not readiness["ready"]:
+        raise HTTPException(status_code=409, detail={
+            "message": "DDEX taslağı hazırlanamadı; yayın hazırlık kontrolü başarısız.",
+            "readiness": readiness,
+        })
+
+    artist = db.get(Artist, song.artist_id)
+    album = db.get(Album, song.album_id) if song.album_id else None
+    assets = db.scalars(select(SongAsset).where(SongAsset.song_id == song.id)).all()
+    by_kind = {asset.kind: asset for asset in assets}
+    xml = build_ern_draft(
+        song=song,
+        artist=artist,
+        album=album,
+        audio=by_kind.get("audio"),
+        cover=by_kind.get("cover"),
+        message_id=f"noktasiz-request-{request.id}-song-{song.id}",
+    )
+    return Response(
+        content=xml,
+        media_type="application/xml",
+        headers={
+            "Content-Disposition": f'attachment; filename="noktasiz-ern-draft-{song.id}.xml"',
+            "X-NOKTASIZ-ERN-Status": "internal-draft-not-xsd-validated",
+        },
+    )
