@@ -19,7 +19,7 @@ Frontend: http://localhost:5173
 Backend API: http://localhost:8000/api/v1  
 Swagger: http://localhost:8000/docs
 
-## Temel API
+## Production dağıtım\nProduction Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTION_DEPLOYMENT.md) dosyasını incele. Örnek ortam dosyası: `.env.production.example`.\n\n## Temel API
 - POST /api/v1/auth/register
 - POST /api/v1/auth/login
 - POST /api/v1/auth/verify-email
@@ -76,7 +76,7 @@ pytest
 - 0.9: Şarkı metadata verisinden yerel şablonlarla YouTube SEO, playlist pitch, Instagram/TikTok metni ve basın bülteni üretimi; düzenleme ve kaydetme.
 - 1.0: Platform bazlı Smart Link, herkese açık yönlendirme sayfası, tıklama sayacı ve QR kodu.
 - 1.1: Kaynak gelir raporları için komisyon oranı snapshot'ı, para birimi bazlı sanatçı payı hesaplama defteri, hesaplama geçmişi ve kullanıcı sahipliği kontrolleri.
-- 1.2: Tek kullanımlık e-posta doğrulama ve şifre sıfırlama token'ları, SMTP adaptörü, doğrulama zorunluluğu (production), şifre sıfırlamada tüm oturumların iptali ve hesap kurtarma arayüzleri.
+- 1.2: Tek kullanımlık e-posta doğrulama ve şifre sıfırlama token'ları, SMTP adaptörü, doğrulama zorunluluğu (production), şifre sıfırlamada tüm oturumların iptali ve hesap kurtarma arayüzleri.\n- 1.3: Production Docker imajları, non-root backend, Nginx reverse proxy, healthcheck'ler, production Compose dosyası, production ayar doğrulaması ve CI container build.
 
 ## Bilinen sınırlar
-0.6 iç inceleme talebi gerçek platform teslimatı değildir. Yetkili dağıtım ortağı ve partner API erişimi bulunmamaktadır. Analitik raporları kullanıcı tarafından sağlanan kaynak dosyalardan gelir; otomatik Spotify/Apple/Meta rapor API bağlantısı yoktur. Dosyalar yerel depolamadadır; üretim için S3, resumable upload ve virüs taraması gerekir. Finansal veriler brüt rapor satırları ve komisyon sonrası tahmini sanatçı payıdır; vergiler, stopaj, işlem masrafları ve ödemeler hesaplanmaz. 1.1 geliştirme komisyon varsayılanı %15'tir ve üretimde imzalı sözleşmeye göre ayarlanmalıdır. SMTP_HOST, SMTP_FROM_EMAIL ve ilgili kimlik bilgileri tanımlanmadan üretim e-postaları gönderilemez. E-posta doğrulama/şifre sıfırlama akışları SMTP yapılandırmasına bağlıdır. Ürün üretime hazır olarak değerlendirilmemelidir.
+0.6 iç inceleme talebi gerçek platform teslimatı değildir. Yetkili dağıtım ortağı ve partner API erişimi bulunmamaktadır. Analitik raporları kullanıcı tarafından sağlanan kaynak dosyalardan gelir; otomatik Spotify/Apple/Meta rapor API bağlantısı yoktur. Dosyalar yerel depolamadadır; üretim için S3, resumable upload ve virüs taraması gerekir. Finansal veriler brüt rapor satırları ve komisyon sonrası tahmini sanatçı payıdır; vergiler, stopaj, işlem masrafları ve ödemeler hesaplanmaz. 1.1 geliştirme komisyon varsayılanı %15'tir ve üretimde imzalı sözleşmeye göre ayarlanmalıdır. SMTP_HOST, SMTP_FROM_EMAIL ve ilgili kimlik bilgileri tanımlanmadan üretim e-postaları gönderilemez. E-posta doğrulama/şifre sıfırlama akışları SMTP yapılandırmasına bağlıdır. Production Docker/Compose altyapısı hazırlanmıştır ancak canlı sunucuya dağıtım yapılmamıştır. Gerçek domain, TLS reverse proxy, SMTP hesabı, yedekleme ve güvenli secret yönetimi operatör tarafından yapılandırılmalıdır. Ürün üretime hazır sertifikasyonu almış değildir.
