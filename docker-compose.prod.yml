@@ -59,7 +59,7 @@ services:
       - media_data:/app/media:ro
       - ./ddex-schemas:/app/ddex-schemas:ro
     depends_on:
-      db:
+      backend:
         condition: service_healthy
     networks: [app]
 
