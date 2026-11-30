@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "NOKTASIZ STÜDYO / DAĞITIM"
     app_env: str = "development"
-    app_version: str = "1.3.0"
+    app_version: str = "1.4.0"
     api_v1_prefix: str = "/api/v1"
     secret_key: str = "development-only-secret-key-change-before-production-2026"
     access_token_expire_minutes: int = 20
@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     email_verification_expire_hours: int = Field(default=24, ge=1, le=168)
     password_reset_expire_minutes: int = Field(default=30, ge=5, le=180)
     email_action_cooldown_seconds: int = Field(default=60, ge=10, le=3600)
+    distribution_provider_code: str | None = None
+    distribution_provider_api_base_url: str | None = None
+    distribution_provider_api_token: str | None = None
+    distribution_provider_webhook_secret: str | None = None
+    distribution_provider_sandbox: bool = True
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
     @model_validator(mode="after")
@@ -44,6 +49,14 @@ class Settings(BaseSettings):
                 raise ValueError("Production PUBLIC_APP_URL must use HTTPS.")
             if not self.smtp_host or not self.smtp_from_email or not self.smtp_starttls:
                 raise ValueError("Production transactional SMTP with STARTTLS must be configured.")
+            provider_values = [self.distribution_provider_code, self.distribution_provider_api_base_url, self.distribution_provider_api_token, self.distribution_provider_webhook_secret]
+            if any(provider_values):
+                if not all(provider_values):
+                    raise ValueError("Distribution partner configuration must be complete when any partner setting is supplied.")
+                if not self.distribution_provider_api_base_url.startswith("https://"):
+                    raise ValueError("Distribution partner API URL must use HTTPS.")
+                if len(self.distribution_provider_api_token) < 32 or len(self.distribution_provider_webhook_secret) < 32:
+                    raise ValueError("Distribution partner credentials must contain at least 32 characters.")
         return self
 
     @property
