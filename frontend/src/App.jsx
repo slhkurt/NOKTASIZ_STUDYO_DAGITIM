@@ -260,10 +260,10 @@ function Studio({user,onLogout}){
   </section>
 
   <section className="panel integration-panel">
-   <div className="panel-heading"><div><span className="step">03</span><h2>Dağıtım ortağı bağlantı merkezi</h2></div><ShieldCheck/></div>
+   <div className="panel-heading"><div><span className="step">API</span><h2>Dağıtım ortağı bağlantı merkezi</h2></div><ShieldCheck/></div>
    <p className="muted distribution-note">Yetkili dağıtım ortağına geçiş için teknik hazırlık ve bağlantı durumunu takip et. Gizli anahtarlar bu ekranda gösterilmez.</p>
    {!integrationStatus?<p className="helper">Bağlantı durumu yükleniyor…</p>:<>
-    <div className="integration-status-row"><span className="status-dot pending"></span><strong>{integrationStatus.state==="awaiting_partner"?"Henüz dağıtım ortağı seçilmedi":integrationStatus.state==="configuration_incomplete"?"Partner yapılandırması eksik":"Kimlik bilgileri var · Adaptör bekleniyor"}</strong><small>{integrationStatus.sandbox?"Sandbox modu":"Canlı ortam işaretli"}</small></div>
+    <div className="integration-status-row"><span className="status-dot pending"></span><strong>{integrationStatus.state==="awaiting_partner"?"Henüz dağıtım ortağı seçilmedi":integrationStatus.state==="configuration_incomplete"?"Partner yapılandırması eksik":"Kimlik bilgileri var · Adaptör bekleniyor"}</strong><small>{integrationStatus.sandbox?"Sandbox ayarı açık":"Canlı ortam seçeneği işaretli"}</small></div>
     <div className="integration-checks">{Object.entries(integrationStatus.configured_fields||{}).map(([key,ready])=><div key={key}><span>{key==="provider_code"?"Partner kodu":key==="api_base_url"?"API adresi":key==="api_token"?"API kimlik bilgisi":"Webhook imza anahtarı"}</span><b className={ready?"check-ready":"check-pending"}>{ready?"Yapılandırıldı":"Bekleniyor"}</b></div>)}</div>
     <ul className="integration-next-steps">{(integrationStatus.next_steps||[]).map((step,index)=><li key={index}>{step}</li>)}</ul>
     <p className="distribution-disclaimer">Canlı teslimat: devre dışı · Partner adaptörü: mevcut değil · Webhook işleme: devre dışı. Bu panel gerçek platform bağlantısı veya teslimat onayı anlamına gelmez.</p>
