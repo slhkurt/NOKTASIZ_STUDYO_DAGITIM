@@ -96,6 +96,18 @@ def get_public_smart_link(slug: str, db: Session = Depends(get_db)):
     artist = db.get(Artist, song.artist_id)
     return {"slug": link.slug, "song_title": song.title, "artist_name": artist.stage_name, "destinations": serialize_link(db, link)["destinations"]}
 
+@router.get("/public/{slug}/qr")
+def public_smart_link_qr(slug: str, db: Session = Depends(get_db)):
+    link = db.scalar(select(SmartLink).where(SmartLink.slug == slug, SmartLink.is_active.is_(True)))
+    if not link:
+        raise HTTPException(status_code=404, detail="Smart Link bulunamadı.")
+    public_url = settings.public_app_url.rstrip("/") + "/s/" + link.slug
+    image = qrcode.make(public_url)
+    stream = io.BytesIO()
+    image.save(stream, format="PNG")
+    stream.seek(0)
+    return StreamingResponse(stream, media_type="image/png")
+
 @router.get("/public/{slug}/go/{platform_code}")
 def click_smart_link(slug: str, platform_code: str, request: Request, db: Session = Depends(get_db)):
     link = db.scalar(select(SmartLink).where(SmartLink.slug == slug, SmartLink.is_active.is_(True)))
