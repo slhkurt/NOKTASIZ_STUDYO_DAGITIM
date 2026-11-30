@@ -116,3 +116,8 @@ export async function getSongRightsHistory(songId){const {data}=await api.get(`/
 export async function listSongRoyaltySplits(songId){const {data}=await api.get(`/songs/${songId}/royalty-splits`);return data;}
 export async function createSongRoyaltySplit(songId,payload){const {data}=await api.post(`/songs/${songId}/royalty-splits`,payload);return data;}
 export async function deleteSongRoyaltySplit(songId,splitId){const {data}=await api.delete(`/songs/${songId}/royalty-splits/${splitId}`);return data;}
+
+
+export async function downloadRoyaltyStatement(calculationId){
+ const {data}=await api.get(`/analytics/royalties/${calculationId}/statement.csv`,{responseType:"blob"});return data;
+}
