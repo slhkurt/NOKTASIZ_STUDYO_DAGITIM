@@ -9,8 +9,8 @@ from app.services.report_parser import parse_report, parse_row
 
 def test_parser_supports_common_report_header_aliases_and_local_date_format():
     content = (
-        "Track ISRC,Usage Date,Total Streams,Gross Amount,Revenue Currency\\n"
-        "TRABC2600001,30.11.2026,125,1.25,USD\\n"
+        "Track ISRC,Usage Date,Total Streams,Gross Amount,Revenue Currency\n"
+        "TRABC2600001,30.11.2026,125,1.25,USD\n"
     ).encode()
     raw = list(parse_report(content, ".csv"))[0]
     parsed = parse_row(raw)
@@ -22,8 +22,8 @@ def test_parser_supports_common_report_header_aliases_and_local_date_format():
 
 def test_parser_rejects_duplicate_canonical_columns():
     content = (
-        "ISRC,Track ISRC,date,streams,gross_revenue,currency\\n"
-        "TRABC2600001,TRABC2600001,2026-10-01,1,0.1,USD\\n"
+        "ISRC,Track ISRC,date,streams,gross_revenue,currency\n"
+        "TRABC2600001,TRABC2600001,2026-10-01,1,0.1,USD\n"
     ).encode()
     with pytest.raises(ValueError, match="birden fazla"):
         list(parse_report(content, ".csv"))
