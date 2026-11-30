@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2, Link2 as LinkIcon } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -9,27 +9,76 @@ function AuthScreen({ onAuthenticated }) {
   const [password,setPassword]=useState("");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
   async function submit(e){
-    e.preventDefault();setBusy(true);setError("");
+    e.preventDefault();setBusy(true);setError("");setNotice("");
     try {
-      if(mode==="register") await registerAccount({email,password});
+      if(mode==="register"){
+        await registerAccount({email,password});
+        setMode("login");setPassword("");
+        setNotice("Hesabın oluşturuldu. Giriş yapmadan önce e-posta doğrulama bağlantısını kontrol et.");
+        return;
+      }
+      if(mode==="forgot"){
+        const result=await requestPasswordReset({email});
+        setNotice(result.message);
+        return;
+      }
       const result=await login({email,password});
       onAuthenticated(result);
     } catch(err){setError(explain(err));}
     finally{setBusy(false);}
   }
+  async function resend(){
+    setBusy(true);setError("");setNotice("");
+    try{const result=await resendVerification({email});setNotice(result.message);}
+    catch(err){setError(explain(err));}
+    finally{setBusy(false);}
+  }
+  const needsVerification=error.toLocaleLowerCase("tr-TR").includes("doğrula");
   return <section className="auth-card">
     <div className="auth-symbol"><Disc3 size={27}/></div>
-    <p className="eyebrow">SANATÇI HESABI</p><h1>{mode==="login"?"Tekrar hoş geldin.":"Hesabını oluştur."}</h1>
-    <p className="muted">{mode==="login"?"Stüdyo alanına giriş yap.":"Ücretsiz sanatçı hesabını oluştur ve kataloğunu yönet."}</p>
+    <p className="eyebrow">SANATÇI HESABI</p><h1>{mode==="login"?"Tekrar hoş geldin.":mode==="register"?"Hesabını oluştur.":"Şifreni yenile."}</h1>
+    <p className="muted">{mode==="login"?"Stüdyo alanına giriş yap.":mode==="register"?"Ücretsiz sanatçı hesabını oluştur ve kataloğunu yönet.":"E-posta adresini gir; hesabın kayıtlıysa sıfırlama bağlantısı gönderilir."}</p>
     <form onSubmit={submit} className="form-stack">
       <label>E-posta<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="ornek@eposta.com"/></label>
-      <label>Şifre<input type="password" autoComplete={mode==="login"?"current-password":"new-password"} minLength="10" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="En az 10 karakter"/></label>
+      {mode!=="forgot"&&<label>Şifre<input type="password" autoComplete={mode==="login"?"current-password":"new-password"} minLength="12" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="En az 12 karakter"/></label>}
       {error&&<p className="error-text">{error}</p>}
-      <button className="primary-button" disabled={busy}>{busy?"İşleniyor…":mode==="login"?"Giriş yap":"Ücretsiz hesap oluştur"}</button>
+      {notice&&<p className="success-text">{notice}</p>}
+      <button className="primary-button" disabled={busy}>{busy?"İşleniyor…":mode==="login"?"Giriş yap":mode==="register"?"Ücretsiz hesap oluştur":"Sıfırlama bağlantısı gönder"}</button>
     </form>
-    <button className="text-button" onClick={()=>{setMode(mode==="login"?"register":"login");setError("");}}>{mode==="login"?"Hesabın yok mu? Ücretsiz kayıt ol":"Zaten hesabın var mı? Giriş yap"}</button>
+    {needsVerification&&<button className="text-button" disabled={busy||!email} onClick={resend}>Doğrulama e-postasını yeniden gönder</button>}
+    {mode==="login"&&<button className="text-button" onClick={()=>{setMode("forgot");setError("");setNotice("");}}>Şifremi unuttum</button>}
+    <button className="text-button" onClick={()=>{setMode(mode==="login"?"register":"login");setError("");setNotice("");setPassword("");}}>{mode==="login"?"Hesabın yok mu? Ücretsiz kayıt ol":"Giriş ekranına dön"}</button>
   </section>;
+}
+
+function AccountActionScreen({mode,token}){
+ const [password,setPassword]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ async function verify(){
+  setBusy(true);setError("");setNotice("");
+  try{const result=await verifyEmail({token});setNotice(result.message);}
+  catch(e){setError(explain(e));}
+  finally{setBusy(false);}
+ }
+ async function reset(e){
+  e.preventDefault();setBusy(true);setError("");setNotice("");
+  try{const result=await confirmPasswordReset({token,new_password:password});setNotice(result.message);setPassword("");}
+  catch(e){setError(explain(e));}
+  finally{setBusy(false);}
+ }
+ return <main className="shell"><header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Disc3 size={22}/></span><span>NOKTASIZ <b>STÜDYO</b></span></a><span className="environment">ACCOUNT SECURITY</span></header>
+  <section className="auth-card"><div className="auth-symbol"><ShieldCheck size={27}/></div><p className="eyebrow">HESAP GÜVENLİĞİ</p>
+   <h1>{mode==="verify"?"E-posta adresini doğrula":"Yeni şifre belirle"}</h1>
+   <p className="muted">{mode==="verify"?"Hesabının e-posta adresini doğrulamak için devam et.":"Yeni şifren en az 12 karakter olmalıdır."}</p>
+   {mode==="reset"&&<form className="form-stack" onSubmit={reset}><label>Yeni şifre<input type="password" minLength="12" required value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password"/></label><button className="primary-button" disabled={busy}>{busy?"Kaydediliyor…":"Şifremi yenile"}</button></form>}
+   {mode==="verify"&&<button className="primary-button" disabled={busy||!token} onClick={verify}>{busy?"Doğrulanıyor…":"E-postamı doğrula"}</button>}
+   {error&&<p className="error-text">{error}</p>}{notice&&<p className="success-text">{notice}</p>}
+   <a className="text-button" href="/">Giriş ekranına dön</a>
+  </section></main>;
 }
 
 function Studio({user,onLogout}){
@@ -295,7 +344,10 @@ function AuthenticatedApp(){
 }
 
 export default function App(){
- const publicMatch=typeof window!=="undefined"?window.location.pathname.match(/^\/s\/([a-z0-9-]+)$/):null;
+ const pathname=typeof window!=="undefined"?window.location.pathname:"/";
+ const publicMatch=pathname.match(/^\/s\/([a-z0-9-]+)$/);
  if(publicMatch)return <PublicSmartLink slug={publicMatch[1]}/>;
+ if(pathname==="/account/verify-email")return <AccountActionScreen mode="verify" token={new URLSearchParams(window.location.search).get("token")||""}/>;
+ if(pathname==="/account/reset-password")return <AccountActionScreen mode="reset" token={new URLSearchParams(window.location.search).get("token")||""}/>;
  return <AuthenticatedApp/>;
 }
