@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2, Link2 as LinkIcon } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getDDEXSchemaStatus, requeueDistributionJob, getReleaseReadiness, getDistributionPackage, getDDEXErnDraft, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, registerSongIsrc, listSongIdentifiers, listDistributionJobs, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata, listSongContributors, createSongContributor, updateSongContributor, deleteSongContributor, getSongRightsHistory, listSongRoyaltySplits, createSongRoyaltySplit, deleteSongRoyaltySplit, createRoyaltyInvitation, listRoyaltyInvitations, revokeRoyaltyInvitation, respondRoyaltyInvitation } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getDDEXSchemaStatus, requeueDistributionJob, getReleaseReadiness, getDistributionPackage, getDDEXErnDraft, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, registerSongIsrc, listSongIdentifiers, listDistributionJobs, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata, listSongContributors, createSongContributor, updateSongContributor, deleteSongContributor, getSongRightsHistory, listSongRoyaltySplits, createSongRoyaltySplit, deleteSongRoyaltySplit, createRoyaltyInvitation, listRoyaltyInvitations, revokeRoyaltyInvitation, respondRoyaltyInvitation, downloadRoyaltyStatement } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -239,6 +239,16 @@ function Studio({user,onLogout}){
   try{const result=await calculateReportRoyalties(reportId);setRoyaltyCalculations(await listRoyaltyCalculations());setRevenueReports(await listRevenueReports());setNotice("Komisyon ve sanatçı payı tahmini kaydedildi. Bu kayıt ödeme talimatı veya kesinleşmiş hakediş değildir.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
+ async function exportRoyaltyStatement(calculationId){
+  setBusy(true);setError("");setNotice("");
+  try{
+   const blob=await downloadRoyaltyStatement(calculationId);
+   const url=URL.createObjectURL(blob);const link=document.createElement("a");
+   link.href=url;link.download=`noktasiz-royalty-statement-${calculationId}.csv`;
+   document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+   setNotice("Tahmini hakediş dökümü CSV olarak indirildi.");
+  }catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
  async function checkReleaseReadiness(){
   if(!selectedSong)return;setBusy(true);setError("");setNotice("");
   try{const result=await getReleaseReadiness(selectedSong);setReleaseReadiness(result);setNotice(result.ready?"Yayın kontrolü tamamlandı. İç dağıtım paketi hazırlanabilir.":"Yayın kontrolü tamamlandı. Eksik alanları ve uyarıları incele.");}
@@ -291,7 +301,7 @@ function Studio({user,onLogout}){
  return <div className="studio">
   <header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Disc3 size={22}/></span><span>NOKTASIZ <b>STÜDYO</b></span></a><div className="user-menu"><span>{user?.email}</span><button className="icon-button" onClick={onLogout} title="Çıkış yap"><LogOut size={17}/></button></div></header>
   {royaltyInviteToken&&<section className="royalty-invite-consent"><div><p className="eyebrow">İŞ BİRLİKÇİ DAVETİ</p><h2>Telif payı daveti</h2><p>Bu daveti kabul ederseniz hesabınızda pay kaydı oluşturulur. Devam etmek için davet e-postasıyla aynı doğrulanmış hesapta oturum açmış olmalısınız.</p></div><div className="consent-actions"><button className="primary-button" disabled={busy} onClick={()=>decideRoyaltyInvitation("accept")}>Payı kabul et</button><button className="secondary-button" disabled={busy} onClick={()=>decideRoyaltyInvitation("reject")}>Reddet</button></div></section>}
-  <section className="welcome"><div><p className="eyebrow">SANATÇI ÇALIŞMA ALANI · 0.7</p><h1>Stüdyona hoş geldin.</h1><p className="muted">Sanatçı profillerini, şarkı taslaklarını ve master dosyalarını yönet.</p></div><span className="live-chip"><i/> GÜVENLİ DOSYA ALTYAPISI</span></section>
+  <section className="welcome"><div><p className="eyebrow">SANATÇI ÇALIŞMA ALANI · 2.1</p><h1>Stüdyona hoş geldin.</h1><p className="muted">Sanatçı profillerini, şarkı taslaklarını ve master dosyalarını yönet.</p></div><span className="live-chip"><i/> GÜVENLİ DOSYA ALTYAPISI</span></section>
   {error&&<div className="alert alert-error">{error}</div>}{notice&&<div className="alert alert-success"><CheckCircle2 size={17}/>{notice}</div>}
   <div className="workspace-grid">
    <section className="panel"><div className="panel-heading"><div><span className="step">01</span><h2>Sanatçı profili</h2></div><Music2/></div>
@@ -464,7 +474,7 @@ function Studio({user,onLogout}){
    <div className="royalty-ledger">
     <div className="ledger-heading"><strong>Komisyon ve sanatçı payı</strong><span>Geliştirme varsayılanı: %15</span></div>
     {revenueReports.length===0?<small>Hesaplama için önce bir gelir raporu içe aktar.</small>:revenueReports.map(report=><div className="royalty-report" key={report.id}><div><b>{report.platform_name} · Rapor #{report.id}</b><small>{report.period_start} – {report.period_end}</small><small>{report.royalty_status==="estimate"?"Hesaplandı":"Henüz hesaplanmadı"}</small></div>{report.royalty_calculation_id?<span className="ledger-done">Hesaplandı</span>:<button className="text-button" type="button" disabled={busy} onClick={()=>calculateRoyalties(report.id)}>Payı hesapla</button>}</div>)}
-    {royaltyCalculations.map(calc=><article className="royalty-calculation" key={calc.id}><strong>{calc.platform_name} · %{(calc.commission_rate_bps/100).toFixed(2)} komisyon</strong>{calc.totals_by_currency.map(total=><div key={total.currency}><span>{total.currency} · Brüt {total.gross_revenue}</span><span>Komisyon {total.commission_amount}</span><b>Sanatçı payı {total.artist_share_amount}</b></div>)}</article>)}
+    {royaltyCalculations.map(calc=><article className="royalty-calculation" key={calc.id}><strong>{calc.platform_name} · %{(calc.commission_rate_bps/100).toFixed(2)} komisyon</strong>{calc.totals_by_currency.map(total=><div key={total.currency}><span>{total.currency} · Brüt {total.gross_revenue}</span><span>Komisyon {total.commission_amount}</span><b>Sanatçı payı {total.artist_share_amount}</b></div>)}<button type="button" className="text-button" disabled={busy} onClick={()=>exportRoyaltyStatement(calc.id)}>CSV hakediş dökümünü indir</button></article>)}
    </div>
    <p className="distribution-disclaimer">Komisyon oranı ROYALTY_COMMISSION_RATE_BPS ayarıyla yapılandırılır; %15 yalnızca geliştirme varsayılanıdır ve sözleşme oranı olarak kabul edilmemelidir. Sanatçı payı tahminidir; vergi, stopaj, ödeme masrafı, iade/itiraz ve diğer kesintiler dahil değildir. Banka ödemesi yapılmaz.</p>
    <div className="import-history"><strong>Son rapor aktarımları</strong>{importJobs.length===0?<small>Henüz rapor aktarımı yok.</small>:importJobs.slice(0,5).map(job=><div key={job.id}><span>#{job.id} · {job.file_name}</span><b>{job.rows_imported}/{job.rows_total} · {job.status}</b></div>)}</div>
