@@ -11,3 +11,7 @@ storage/
 media/
 *.log
 .DS_Store
+
+# DDEX schema bundle is supplied by the operator under the applicable licence.
+ddex-schemas/*
+!ddex-schemas/.gitkeep
