@@ -67,6 +67,15 @@ export async function getAnalyticsOverview(){
 export async function listAnalyticsImports(){
  const {data}=await api.get("/analytics/imports");return data;
 }
+export async function listRevenueReports(){
+ const {data}=await api.get("/analytics/reports");return data;
+}
+export async function calculateReportRoyalties(reportId){
+ const {data}=await api.post(`/analytics/reports/${reportId}/calculate-royalties`);return data;
+}
+export async function listRoyaltyCalculations(){
+ const {data}=await api.get("/analytics/royalties");return data;
+}
 
 export async function listArtistProfiles(){const {data}=await api.get("/profiles");return data;}
 export async function createArtistProfile(payload){const {data}=await api.post("/profiles",payload);return data;}
