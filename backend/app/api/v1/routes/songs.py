@@ -155,9 +155,43 @@ def accept_song_rights(song_id: int, payload: RightsAcceptance, db: Session = De
     else:
         rights = SongRights(song_id=song_id, accepted_by=user.id, accepted_at=datetime.now(timezone.utc), **values)
         db.add(rights)
+    accepted_at = datetime.now(timezone.utc)
+    rights.accepted_at = accepted_at
+    db.add(SongRightsHistory(
+        song_id=song_id,
+        accepted_by=user.id,
+        owner_confirmation=values["owner_confirmation"],
+        distribution_permission=values["distribution_permission"],
+        samples_cleared=values["samples_cleared"],
+        beats_licensed=values["beats_licensed"],
+        contract_version=values["contract_version"],
+        accepted_at=accepted_at,
+    ))
     db.commit()
     db.refresh(rights)
     return rights
+
+
+@router.get("/{song_id}/rights/history")
+def list_song_rights_history(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    owned_song(db, song_id, user)
+    rows = db.scalars(
+        select(SongRightsHistory)
+        .where(SongRightsHistory.song_id == song_id)
+        .order_by(SongRightsHistory.accepted_at.desc(), SongRightsHistory.id.desc())
+    ).all()
+    return [{
+        "id": row.id,
+        "song_id": row.song_id,
+        "accepted_by": row.accepted_by,
+        "owner_confirmation": row.owner_confirmation,
+        "distribution_permission": row.distribution_permission,
+        "samples_cleared": row.samples_cleared,
+        "beats_licensed": row.beats_licensed,
+        "contract_version": row.contract_version,
+        "accepted_at": row.accepted_at,
+    } for row in rows]
+
 
 @router.get("/{song_id}/rights", response_model=RightsResponse)
 def get_song_rights(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
