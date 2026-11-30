@@ -20,5 +20,8 @@ from app.models.artist_profile_verification import ArtistProfileVerification
 from app.models.seo_plan import SeoPlan
 from app.models.promotional_content import PromotionalContent
 from app.models.ai_generation_log import AIGenerationLog
+from app.models.smart_link import SmartLink
+from app.models.smart_link_destination import SmartLinkDestination
+from app.models.smart_link_click import SmartLinkClick
 
-__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog"]
+__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog", "SmartLink", "SmartLinkDestination", "SmartLinkClick"]

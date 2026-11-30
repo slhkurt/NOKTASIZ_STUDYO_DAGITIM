@@ -72,3 +72,7 @@ export async function requestArtistVerification(profileId,payload={}){const {dat
 export async function generateSeoContent(payload){const {data}=await api.post("/seo/generate",payload);return data;}
 export async function listSeoPlans(songId){const {data}=await api.get("/seo/plans",{params:songId?{song_id:songId}:{}});return data;}
 export async function updatePromotionalContent(contentId,body){const {data}=await api.patch(`/seo/contents/${contentId}`,{body});return data;}
+
+export async function createSmartLink(payload){const {data}=await api.post("/smart-links",payload);return data;}
+export async function listSmartLinks(){const {data}=await api.get("/smart-links");return data;}
+export async function getPublicSmartLink(slug){const {data}=await api.get(`/smart-links/public/${slug}`);return data;}

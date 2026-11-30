@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2 } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSong, generateSeoContent, getAnalyticsOverview, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
+import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2, Link2 as LinkIcon } from "lucide-react";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, getPublicSmartLink, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -42,6 +42,7 @@ function Studio({user,onLogout}){
  const [reportFile,setReportFile]=useState(null),[reportPlatform,setReportPlatform]=useState("spotify"),[analyticsOverview,setAnalyticsOverview]=useState(null),[importJob,setImportJob]=useState(null);
  const [artistProfiles,setArtistProfiles]=useState([]),[profilePlatform,setProfilePlatform]=useState("spotify"),[profileUrl,setProfileUrl]=useState("");
  const [seoPlan,setSeoPlan]=useState(null),[seoLanguage,setSeoLanguage]=useState("tr");
+ const [smartLinks,setSmartLinks]=useState([]),[smartDestinations,setSmartDestinations]=useState({spotify:"",apple_music:"",youtube_music:"",tiktok:"",meta:""});
  const [audio,setAudio]=useState(null),[cover,setCover]=useState(null),[audioProgress,setAudioProgress]=useState(0),[coverProgress,setCoverProgress]=useState(0);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
  async function load(){
@@ -50,7 +51,7 @@ function Studio({user,onLogout}){
    setSelectedArtist(current=>current||String(a[0]?.id||""));
    setSelectedSong(current=>current||String(s[0]?.id||""));
  }
- useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));listDistributionRequests().then(setDistributionRequests).catch(()=>{});getAnalyticsOverview().then(setAnalyticsOverview).catch(()=>{});listArtistProfiles().then(setArtistProfiles).catch(()=>{});},[]);
+ useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));listDistributionRequests().then(setDistributionRequests).catch(()=>{});getAnalyticsOverview().then(setAnalyticsOverview).catch(()=>{});listArtistProfiles().then(setArtistProfiles).catch(()=>{});listSmartLinks().then(setSmartLinks).catch(()=>{});},[]);
  useEffect(()=>{
   if(!selectedSong){setAssets([]);setValidation(null);return;}
   listSongAssets(selectedSong).then(setAssets).catch(()=>setAssets([]));
@@ -89,6 +90,12 @@ function Studio({user,onLogout}){
 
 
 
+ async function makeSmartLink(){
+  if(!selectedSong)return;setBusy(true);setError("");setNotice("");
+  const destinations=Object.fromEntries(Object.entries(smartDestinations).filter(([,url])=>url.trim()));
+  try{await createSmartLink({song_id:Number(selectedSong),destinations});setSmartLinks(await listSmartLinks());setSmartDestinations({spotify:"",apple_music:"",youtube_music:"",tiktok:"",meta:""});setNotice("Smart Link oluşturuldu. Bağlantı ve QR kodu paylaşabilirsin.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
  async function generateSeo(){
   if(!selectedSong)return;setBusy(true);setError("");setNotice("");
   try{setSeoPlan(await generateSeoContent({song_id:Number(selectedSong),language:seoLanguage}));setNotice("Tanıtım içerikleri yerel şablonlarla oluşturuldu. İçerikleri düzenleyip kopyalayabilirsin.");}
@@ -228,6 +235,15 @@ function Studio({user,onLogout}){
     {seoPlan.contents.map(item=><article className="seo-content" key={item.id}><div><strong>{item.channel.toUpperCase()} · {item.content_type}</strong><div className="seo-actions"><button type="button" className="text-button" onClick={()=>copyText(item.body)}>Kopyala</button><button type="button" className="text-button" disabled={busy} onClick={()=>saveSeoContent(item.id,item.body)}>Kaydet</button></div></div><textarea rows="4" value={item.body} onChange={e=>setSeoPlan(prev=>({...prev,contents:prev.contents.map(c=>c.id===item.id?{...c,body:e.target.value}:c)}))}/></article>)}
    </div>}
   </section>
+
+  <section className="panel smart-link-panel">
+   <div className="panel-heading"><div><span className="step">08</span><h2>Smart Link & QR</h2></div><LinkIcon/></div>
+   <p className="muted distribution-note">Seçili şarkı için tek paylaşım bağlantısı oluştur. En az bir geçerli platform bağlantısı ekle.</p>
+   <div className="smart-destinations">{[["spotify","Spotify"],["apple_music","Apple Music"],["youtube_music","YouTube Music"],["tiktok","TikTok"],["meta","Instagram / Facebook"]].map(([code,label])=><label key={code}>{label}<input type="url" placeholder="https://" value={smartDestinations[code]} onChange={e=>setSmartDestinations({...smartDestinations,[code]:e.target.value})}/></label>)}</div>
+   <button className="primary-button" disabled={busy||!selected} onClick={makeSmartLink}>Smart Link oluştur</button>
+   <div className="smart-link-list">{smartLinks.filter(link=>String(link.song_id)===String(selectedSong)).map(link=><article className="smart-link-row" key={link.id}><div><strong>{link.public_url}</strong><small>{link.click_count} tıklama · {link.destinations.length} platform</small><button type="button" className="text-button" onClick={()=>copyText(link.public_url)}>Bağlantıyı kopyala</button></div><img src={(import.meta.env.VITE_API_BASE_URL||"http://localhost:8000/api/v1")+"/smart-links/public/"+link.slug+"/qr"} alt="Smart Link QR kodu"/></article>)}</div>
+   <p className="distribution-disclaimer">Tıklama sayısı yönlendirme endpoint'inde kaydedilir. Pre-Save, platforma özel izinli entegrasyon olmadan etkinleştirilmez.</p>
+  </section>
   <section className="panel analytics-panel">
    <div className="panel-heading"><div><span className="step">05</span><h2>Dinlenme ve gelir raporları</h2></div><Activity/></div>
    <p className="muted distribution-note">Dağıtım ortağından aldığın CSV veya XLSX raporunu içe aktar. Şarkılar ISRC koduyla eşleştirilir.</p>
@@ -249,10 +265,24 @@ function Studio({user,onLogout}){
  </div>;
 }
 
-export default function App(){
+
+function PublicSmartLink({slug}){
+ const [link,setLink]=useState(null),[error,setError]=useState("");
+ useEffect(()=>{getPublicSmartLink(slug).then(setLink).catch(e=>setError(explain(e)));},[slug]);
+ const apiBase=import.meta.env.VITE_API_BASE_URL||"http://localhost:8000/api/v1";
+ return <main className="public-link-shell"><section className="public-link-card"><div className="auth-symbol"><Disc3 size={27}/></div><p className="eyebrow">NOKTASIZ · SMART LINK</p>{error?<h1>{error}</h1>:!link?<h1>Bağlantı açılıyor…</h1>:<><h1>{link.song_title}</h1><p className="muted">{link.artist_name}</p><div className="public-platforms">{link.destinations.map(item=><a key={item.platform_code} href={apiBase+"/smart-links/public/"+slug+"/go/"+item.platform_code}>{item.platform_name}<span>Dinle ↗</span></a>)}</div></>}<small>Bağımsız müzik · NOKTASIZ STÜDYO</small></section></main>;
+}
+
+function AuthenticatedApp(){
  const [user,setUser]=useState(null),[checking,setChecking]=useState(true);
  useEffect(()=>{refreshSession().then(result=>setUser(result.user)).catch(()=>setAccessToken(null)).finally(()=>setChecking(false));},[]);
  async function signOut(){await logout();setUser(null);}
  if(checking)return <main className="shell"><div className="loading-state"><Disc3 className="spin"/><p>Stüdyo hazırlanıyor…</p></div></main>;
  return <main className="shell">{user?<Studio user={user} onLogout={signOut}/>:<><header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Disc3 size={22}/></span><span>NOKTASIZ <b>STÜDYO</b></span></a><span className="environment">ARTIST WORKSPACE</span></header><AuthScreen onAuthenticated={setUser}/><div className="auth-foot"><Activity size={15}/> Güvenli oturum · Ücretsiz sanatçı hesabı · Bağımsız müzik için</div></>}</main>;
+}
+
+export default function App(){
+ const publicMatch=typeof window!=="undefined"?window.location.pathname.match(/^\/s\/([a-z0-9-]+)$/):null;
+ if(publicMatch)return <PublicSmartLink slug={publicMatch[1]}/>;
+ return <AuthenticatedApp/>;
 }

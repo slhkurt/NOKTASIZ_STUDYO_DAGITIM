@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "NOKTASIZ STÜDYO / DAĞITIM"
     app_env: str = "development"
-    app_version: str = "0.9.0"
+    app_version: str = "1.0.0"
     api_v1_prefix: str = "/api/v1"
     secret_key: str = "development-only-secret-key-change-before-production-2026"
     access_token_expire_minutes: int = 20
@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     max_audio_upload_bytes: int = 524288000
     max_cover_upload_bytes: int = 15728640
     min_cover_dimension: int = 1400
+    public_app_url: str = "http://localhost:5173"
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
     @property
