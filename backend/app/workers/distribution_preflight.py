@@ -81,6 +81,7 @@ def process_one_job() -> bool:
             song=song, artist=artist, album=album,
             audio=by_kind.get("audio"), cover=by_kind.get("cover"),
             message_id=f"noktasiz-job-{job.id}-request-{request.id}",
+            avs_version_id=settings.ddex_ern_avs_version,
         )
         result = validate_ern_xml(xml, settings.ddex_ern_xsd_path)
         if result["status"] == "schema_not_configured" or result["status"] == "schema_file_missing":
