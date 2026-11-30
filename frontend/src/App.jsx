@@ -68,7 +68,7 @@ function Studio({user,onLogout}){
  }
  async function saveMetadata(e){
   e.preventDefault();if(!selectedSong)return;setBusy(true);setError("");setNotice("");
-  try{const saved=await updateSong(selectedSong,metadata);setSongs(prev=>prev.map(s=>s.id===saved.id?saved:s));setNotice("Şarkı metadata bilgileri kaydedildi.");}
+  try{const saved=await updateSong(selectedSong,{...metadata,release_date:metadata.release_date||null});setSongs(prev=>prev.map(s=>s.id===saved.id?saved:s));setNotice("Şarkı metadata bilgileri kaydedildi.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
  async function saveRights(){
