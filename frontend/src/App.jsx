@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2, Link2 as LinkIcon } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getDDEXSchemaStatus, requeueDistributionJob, getReleaseReadiness, getDistributionPackage, getDDEXErnDraft, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, registerSongIsrc, listSongIdentifiers, listDistributionJobs, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata, listSongContributors, createSongContributor, updateSongContributor, deleteSongContributor, getSongRightsHistory } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getDDEXSchemaStatus, requeueDistributionJob, getReleaseReadiness, getDistributionPackage, getDDEXErnDraft, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, registerSongIsrc, listSongIdentifiers, listDistributionJobs, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata, listSongContributors, createSongContributor, updateSongContributor, deleteSongContributor, getSongRightsHistory, listSongRoyaltySplits, createSongRoyaltySplit, deleteSongRoyaltySplit } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -87,6 +87,7 @@ function Studio({user,onLogout}){
  const [metadata,setMetadata]=useState({title:"",alternate_title:"",genre:"",subgenre:"",language:"tr",release_date:"",composer:"",lyricist:"",producer:"",label:"",copyright_owner:"",phonogram_copyright:"",copyright_notice:"",version:"",isrc:"",lyrics:"",explicit:false});
  const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
  const [contributors,setContributors]=useState([]),[newContributor,setNewContributor]=useState({name:"",role:"performer",sort_order:0}),[rightsHistory,setRightsHistory]=useState([]);
+ const [royaltySplits,setRoyaltySplits]=useState([]),[newSplit,setNewSplit]=useState({beneficiary_name:"",role:"producer",share_percent:""});
  const [validation,setValidation]=useState(null);
  const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]),[integrationStatus,setIntegrationStatus]=useState(null),[ddexSchemaStatus,setDdexSchemaStatus]=useState(null);
  const [releaseReadiness,setReleaseReadiness]=useState(null);
@@ -112,6 +113,7 @@ function Studio({user,onLogout}){
   getSongRights(selectedSong).then(()=>setRights({owner_confirmation:true,distribution_permission:true,samples_cleared:true,beats_licensed:true})).catch(()=>setRights({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false}));
   listSongContributors(selectedSong).then(setContributors).catch(()=>setContributors([]));
   getSongRightsHistory(selectedSong).then(setRightsHistory).catch(()=>setRightsHistory([]));
+  listSongRoyaltySplits(selectedSong).then(setRoyaltySplits).catch(()=>setRoyaltySplits([]));
   setValidation(null);setReleaseReadiness(null);
  },[selectedSong,songs]);
  const selected=useMemo(()=>songs.find(s=>String(s.id)===String(selectedSong)),[songs,selectedSong]);
@@ -148,6 +150,18 @@ function Studio({user,onLogout}){
  async function removeContributor(id){
   setBusy(true);setError("");setNotice("");
   try{await deleteSongContributor(selectedSong,id);setContributors(await listSongContributors(selectedSong));setNotice("Katkıcı kaydı silindi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function addRoyaltySplit(e){
+  e.preventDefault();if(!selectedSong||!newSplit.beneficiary_name.trim())return;
+  const percent=Number(newSplit.share_percent);if(!Number.isFinite(percent)||percent<=0||percent>100){setError("Pay oranı %0 ile %100 arasında olmalıdır.");return;}
+  setBusy(true);setError("");setNotice("");
+  try{await createSongRoyaltySplit(selectedSong,{beneficiary_name:newSplit.beneficiary_name.trim(),role:newSplit.role,share_bps:Math.round(percent*100)});setRoyaltySplits(await listSongRoyaltySplits(selectedSong));setNewSplit({beneficiary_name:"",role:"producer",share_percent:""});setNotice("Gelir paylaşım oranı kaydedildi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function removeRoyaltySplit(id){
+  setBusy(true);setError("");setNotice("");
+  try{await deleteSongRoyaltySplit(selectedSong,id);setRoyaltySplits(await listSongRoyaltySplits(selectedSong));setNotice("Gelir paylaşım kaydı silindi.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
  async function checkMetadata(){
@@ -315,6 +329,17 @@ function Studio({user,onLogout}){
         <option value="performer">Ana sanatçı / yorumcu</option><option value="featuring">Konuk sanatçı</option><option value="composer">Besteci</option><option value="lyricist">Söz yazarı</option><option value="producer">Prodüktör</option><option value="arranger">Aranjör</option><option value="remixer">Remixer</option>
        </select><button type="button" className="text-button" disabled={busy||!item.name.trim()} onClick={()=>saveContributor(item)}>Kaydet</button><button type="button" className="danger-text-button" disabled={busy} onClick={()=>removeContributor(item.id)}>Sil</button>
       </div>)}
+     </section>
+     <section className="credits-box royalty-split-box">
+      <div className="metadata-title"><div><h3>Gelir paylaşım oranları</h3><p>Platform komisyonu düşüldükten sonra kalan sanatçı payı üzerinden hesaplanır.</p></div><span className="credits-count">%{(royaltySplits.reduce((sum,item)=>sum+item.share_bps,0)/100).toFixed(2)} dağıtıldı</span></div>
+      <form className="contributor-add royalty-split-add" onSubmit={addRoyaltySplit}>
+       <input aria-label="Hak sahibi adı" placeholder="Hak sahibi / katkıcı adı" maxLength="160" value={newSplit.beneficiary_name} onChange={e=>setNewSplit({...newSplit,beneficiary_name:e.target.value})} required/>
+       <select aria-label="Hak sahibi rolü" value={newSplit.role} onChange={e=>setNewSplit({...newSplit,role:e.target.value})}><option value="composer">Besteci</option><option value="lyricist">Söz yazarı</option><option value="producer">Prodüktör</option><option value="performer">Sanatçı</option><option value="featuring">Konuk sanatçı</option><option value="arranger">Aranjör</option><option value="remixer">Remixer</option><option value="other">Diğer</option></select>
+       <input aria-label="Pay yüzdesi" type="number" min="0.01" max="100" step="0.01" placeholder="Pay %" value={newSplit.share_percent} onChange={e=>setNewSplit({...newSplit,share_percent:e.target.value})} required/>
+       <button className="secondary-button" disabled={busy}>Pay ekle</button>
+      </form>
+      {royaltySplits.length===0?<p className="helper">Pay tanımlanmadığında hesaplamadaki sanatçı payının tamamı katalog sahibine ait kabul edilir.</p>:royaltySplits.map(item=><div className="contributor-row royalty-split-row" key={item.id}><strong>{item.beneficiary_name}</strong><span>{item.role}</span><b>%{item.share_percent}</b><button type="button" className="danger-text-button" disabled={busy} onClick={()=>removeRoyaltySplit(item.id)}>Sil</button></div>)}
+      <p className="helper">Kalan %{Math.max(0,100-royaltySplits.reduce((sum,item)=>sum+item.share_bps,0)/100).toFixed(2)} katalog sahibinde kalır. Bu kayıtlar hesaplama anında sabitlenir; otomatik ödeme veya hak sahipliği doğrulaması değildir.</p>
      </section>
      <section className="rights-history">
       <div className="metadata-title"><div><h3>Telif beyanı geçmişi</h3><p>Her onay yeni bir kayıt olarak saklanır; önceki beyanlar değiştirilmez.</p></div></div>

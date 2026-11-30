@@ -116,3 +116,12 @@ Detaylı sürüm notları: [Phase 1.9 — Katkıcı kredileri ve hak beyanı ge�
 - Her telif/dağıtım beyanı kabulünde değiştirilemeyen yeni bir geçmiş kaydı oluşturulması.
 - Sanatçı panelinde katkıcı yönetimi ve son hak beyanlarının görüntülenmesi.
 - Bu veriler ERN 4.3.2 taslağına aktarılır; XSD ve hedef DSP yayın profili uygunluğu ayrıca doğrulanmalıdır.
+
+## Phase 2.0 — Eser bazlı gelir paylaşımı
+- Şarkı bazında katkıcı/hak sahibi paylarını yüzde veya baz puanla tanımlama.
+- Pay toplamı %100'ü aşamaz; tanımlanmayan bakiye katalog sahibinde kalır.
+- Rapor hesaplaması sırasında komisyon sonrası sanatçı payı üzerinden kişi bazlı dağıtım.
+- Her hesaplama satırında pay sahibi, rol, oran, para birimi ve tutar snapshot olarak saklanır.
+- Sonradan değiştirilen anlaşmalar geçmiş hesaplamaları değiştirmez.
+- Bu modül hak sahipliğini doğrulamaz, ödeme talimatı veya banka transferi oluşturmaz.
+Detaylar: docs/PHASE_2_0_ROYALTY_SPLITS.md
