@@ -30,7 +30,8 @@ def test_build_ern_draft_contains_core_lists_and_metadata():
     assert len(credit_nodes) == 3
     assert credit_nodes[0].attrib["SequenceNumber"] == "1"
     assert credit_nodes[0].find(f"{{{ERN_NS}}}Role/{{{ERN_NS}}}Value").text == "Performer"
-    assert credit_nodes[1].find(f"{{{ERN_NS}}}Role/{{{ERN_NS}}}Value").text == "Producer"
+    assert credit_nodes[1].find(f"{{{ERN_NS}}}Role/{{{ERN_NS}}}Value").text == "StudioProducer"
+    assert credit_nodes[2].find(f"{{{ERN_NS}}}HasMadeFeaturedContribution").text == "true"
     assert credit_nodes[0].find(f"{{{ERN_NS}}}ContributorPartyReference").text == "P2"
 
 
