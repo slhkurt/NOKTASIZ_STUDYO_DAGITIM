@@ -8,9 +8,14 @@ from app.models.user import User
 client = TestClient(app)
 
 
-def register_and_login(email):
+def register_and_login(email, verified=False):
     registered = client.post("/api/v1/auth/register", json={"email": email, "password": "StrongPassphrase!2026"})
     assert registered.status_code == 201, registered.text
+    if verified:
+        with SessionLocal() as db:
+            user = db.query(User).filter(User.email == email).one()
+            user.is_verified = True
+            db.commit()
     login = client.post("/api/v1/auth/login", json={"email": email, "password": "StrongPassphrase!2026"})
     assert login.status_code == 200, login.text
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
