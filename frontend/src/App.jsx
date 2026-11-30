@@ -88,7 +88,8 @@ function Studio({user,onLogout}){
  const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
  const [validation,setValidation]=useState(null);
  const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]),[integrationStatus,setIntegrationStatus]=useState(null);
- const [releaseReadiness,setReleaseReadiness]=useState(null);\n const [identifierSource,setIdentifierSource]=useState("artist"),[identifierHistory,setIdentifierHistory]=useState([]),[queueJobs,setQueueJobs]=useState({});
+ const [releaseReadiness,setReleaseReadiness]=useState(null);
+ const [identifierSource,setIdentifierSource]=useState("artist"),[identifierHistory,setIdentifierHistory]=useState([]),[queueJobs,setQueueJobs]=useState({});
  const [reportFile,setReportFile]=useState(null),[reportPlatform,setReportPlatform]=useState("spotify"),[analyticsOverview,setAnalyticsOverview]=useState(null),[importJob,setImportJob]=useState(null),[importJobs,setImportJobs]=useState([]),[revenueReports,setRevenueReports]=useState([]),[royaltyCalculations,setRoyaltyCalculations]=useState([]);
  const [artistProfiles,setArtistProfiles]=useState([]),[profilePlatform,setProfilePlatform]=useState("spotify"),[profileUrl,setProfileUrl]=useState("");
  const [seoPlan,setSeoPlan]=useState(null),[seoLanguage,setSeoLanguage]=useState("tr");
@@ -185,7 +186,8 @@ function Studio({user,onLogout}){
   try{const result=await getReleaseReadiness(selectedSong);setReleaseReadiness(result);setNotice(result.ready?"Yayın kontrolü tamamlandı. İç dağıtım paketi hazırlanabilir.":"Yayın kontrolü tamamlandı. Eksik alanları ve uyarıları incele.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
- async function showDistributionJobs(requestId){setBusy(true);setError("");try{const jobs=await listDistributionJobs(requestId);setQueueJobs(prev=>({...prev,[requestId]:jobs}));}catch(e){setError(explain(e));}finally{setBusy(false);}}\n async function downloadDeliveryPackage(requestId){
+ async function showDistributionJobs(requestId){setBusy(true);setError("");try{const jobs=await listDistributionJobs(requestId);setQueueJobs(prev=>({...prev,[requestId]:jobs}));}catch(e){setError(explain(e));}finally{setBusy(false);}}
+ async function downloadDeliveryPackage(requestId){
   setBusy(true);setError("");setNotice("");
   try{
    const manifest=await getDistributionPackage(requestId);
@@ -268,7 +270,8 @@ function Studio({user,onLogout}){
        <label>Mevcut ISRC<input value={metadata.isrc} maxLength="12" onChange={e=>setMetadata({...metadata,isrc:e.target.value.toUpperCase()})} placeholder="TRXXX2600001"/></label>
        <label>ISRC kaynağı<select value={identifierSource} onChange={e=>setIdentifierSource(e.target.value)}><option value="artist">Sanatçı</option><option value="label">Plak şirketi</option><option value="agency">Yetkili ajans</option><option value="existing_catalog">Mevcut katalog</option></select></label>
       </div>
-      {identifierHistory.length>0&&<div className="identifier-history"><strong>Kimlik kayıt geçmişi</strong>{identifierHistory.map((item,index)=><small key={index}>{item.identifier_type}: {item.value} · {item.source} · {item.verification_status}</small>)}</div>}\n      <label className="lyrics-label">Şarkı sözleri<textarea rows="4" value={metadata.lyrics} onChange={e=>setMetadata({...metadata,lyrics:e.target.value})} placeholder="Şarkı sözlerini buraya ekle…"/></label>
+      {identifierHistory.length>0&&<div className="identifier-history"><strong>Kimlik kayıt geçmişi</strong>{identifierHistory.map((item,index)=><small key={index}>{item.identifier_type}: {item.value} · {item.source} · {item.verification_status}</small>)}</div>}
+      <label className="lyrics-label">Şarkı sözleri<textarea rows="4" value={metadata.lyrics} onChange={e=>setMetadata({...metadata,lyrics:e.target.value})} placeholder="Şarkı sözlerini buraya ekle…"/></label>
       <label className="explicit-check"><input type="checkbox" checked={metadata.explicit} onChange={e=>setMetadata({...metadata,explicit:e.target.checked})}/> Açık / explicit içerik</label>
       <button className="primary-button" disabled={busy}>Metadata bilgilerini kaydet</button>
      </form>
