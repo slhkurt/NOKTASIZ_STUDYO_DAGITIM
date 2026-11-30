@@ -14,7 +14,8 @@ def test_build_ern_draft_contains_core_lists_and_metadata():
     audio = SimpleNamespace(duration_seconds=180, original_filename="master.wav",
                             size_bytes=1024, sha256="a" * 64)
     cover = SimpleNamespace(original_filename="cover.jpg", sha256="b" * 64)
-    xml = build_ern_draft(song=song, artist=artist, audio=audio, cover=cover)
+    credits = [SimpleNamespace(name="NOKTASIZ", role="performer"), SimpleNamespace(name="Beatmaker", role="producer")]
+    xml = build_ern_draft(song=song, artist=artist, audio=audio, cover=cover, contributors=credits)
     root = ET.fromstring(xml)
 
     assert root.tag == f"{{{ERN_NS}}}NewReleaseMessage"
@@ -25,6 +26,12 @@ def test_build_ern_draft_contains_core_lists_and_metadata():
     assert root.find(f"{{{ERN_NS}}}ReleaseList") is not None
     assert root.find(f".//{{{ERN_NS}}}ISRC").text == "TRABC2600001"
     assert root.find(f".//{{{ERN_NS}}}TitleText").text == "Yaralarımı Sakladım"
+    credit_nodes = root.findall(f".//{{{ERN_NS}}}SoundRecording/{{{ERN_NS}}}Contributor")
+    assert len(credit_nodes) == 2
+    assert credit_nodes[0].attrib["SequenceNumber"] == "1"
+    assert credit_nodes[0].find(f"{{{ERN_NS}}}Role/{{{ERN_NS}}}Value").text == "MainArtist"
+    assert credit_nodes[1].find(f"{{{ERN_NS}}}Role/{{{ERN_NS}}}Value").text == "Producer"
+    assert credit_nodes[0].find(f"{{{ERN_NS}}}ContributorPartyReference").text == "P2"
 
 
 def test_builder_escapes_user_supplied_xml_characters():
