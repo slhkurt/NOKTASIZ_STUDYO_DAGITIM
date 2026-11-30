@@ -110,6 +110,39 @@ function Studio({user,onLogout}){
   <section className="panel upload-panel"><div className="panel-heading"><div><span className="step">03</span><h2>Ses ve kapak yükleme</h2></div><UploadCloud/></div>
    {!selected?<div className="empty-state">Dosya yüklemek için önce bir sanatçı ve şarkı oluştur.</div>:<>
     <div className="selected-song"><div className="cover-placeholder"><Disc3 size={25}/></div><div><strong>{selected.title}</strong><small>{artists.find(a=>a.id===selected.artist_id)?.stage_name||"Sanatçı"} · Taslak</small></div></div>
+
+    <div className="metadata-editor">
+     <div className="metadata-title"><div><h3>Yayın metadata bilgileri</h3><p>Dağıtım başvurusu öncesinde eser bilgilerini tamamla.</p></div><button className="text-button" type="button" onClick={checkMetadata} disabled={busy}>Metadata kontrolü</button></div>
+     <form onSubmit={saveMetadata}>
+      <div className="metadata-grid">
+       <label>Şarkı adı<input required maxLength="200" value={metadata.title} onChange={e=>setMetadata({...metadata,title:e.target.value})}/></label>
+       <label>Alternatif ad<input value={metadata.alternate_title} onChange={e=>setMetadata({...metadata,alternate_title:e.target.value})}/></label>
+       <label>Tür<input value={metadata.genre} onChange={e=>setMetadata({...metadata,genre:e.target.value})} placeholder="Rap, Pop…"/></label>
+       <label>Alt tür<input value={metadata.subgenre} onChange={e=>setMetadata({...metadata,subgenre:e.target.value})}/></label>
+       <label>Dil<select value={metadata.language} onChange={e=>setMetadata({...metadata,language:e.target.value})}><option value="tr">Türkçe</option><option value="en">İngilizce</option><option value="other">Diğer</option></select></label>
+       <label>Yayın tarihi<input type="date" value={metadata.release_date} onChange={e=>setMetadata({...metadata,release_date:e.target.value})}/></label>
+       <label>Besteci<input value={metadata.composer} onChange={e=>setMetadata({...metadata,composer:e.target.value})}/></label>
+       <label>Söz yazarı<input value={metadata.lyricist} onChange={e=>setMetadata({...metadata,lyricist:e.target.value})}/></label>
+       <label>Prodüktör<input value={metadata.producer} onChange={e=>setMetadata({...metadata,producer:e.target.value})}/></label>
+       <label>Label<input value={metadata.label} onChange={e=>setMetadata({...metadata,label:e.target.value})}/></label>
+       <label>Telif sahibi<input value={metadata.copyright_owner} onChange={e=>setMetadata({...metadata,copyright_owner:e.target.value})}/></label>
+       <label>℗ sahibi<input value={metadata.phonogram_copyright} onChange={e=>setMetadata({...metadata,phonogram_copyright:e.target.value})}/></label>
+       <label>© sahibi<input value={metadata.copyright_notice} onChange={e=>setMetadata({...metadata,copyright_notice:e.target.value})}/></label>
+       <label>Versiyon<input value={metadata.version} onChange={e=>setMetadata({...metadata,version:e.target.value})} placeholder="Original, Remix…"/></label>
+      </div>
+      <label className="lyrics-label">Şarkı sözleri<textarea rows="4" value={metadata.lyrics} onChange={e=>setMetadata({...metadata,lyrics:e.target.value})} placeholder="Şarkı sözlerini buraya ekle…"/></label>
+      <label className="explicit-check"><input type="checkbox" checked={metadata.explicit} onChange={e=>setMetadata({...metadata,explicit:e.target.checked})}/> Açık / explicit içerik</label>
+      <button className="primary-button" disabled={busy}>Metadata bilgilerini kaydet</button>
+     </form>
+     <div className="rights-box"><div><strong>Telif ve dağıtım beyanı</strong><p>Sözleşme taslağı sürümü: draft-0.1 · Yayın öncesi nihai sözleşme ve hukuki onay gereklidir.</p></div>
+      <label className="rights-check"><input type="checkbox" checked={rights.owner_confirmation} onChange={e=>setRights({...rights,owner_confirmation:e.target.checked})}/> Eserin hak sahibi olduğumu veya gerekli haklara sahip olduğumu beyan ederim.</label>
+      <label className="rights-check"><input type="checkbox" checked={rights.distribution_permission} onChange={e=>setRights({...rights,distribution_permission:e.target.checked})}/> Eseri dijital platformlarda dağıtma yetkim olduğunu onaylarım.</label>
+      <label className="rights-check"><input type="checkbox" checked={rights.samples_cleared} onChange={e=>setRights({...rights,samples_cleared:e.target.checked})}/> Kullanılan sample ve üçüncü taraf içerik izinlerinin alındığını onaylarım.</label>
+      <label className="rights-check"><input type="checkbox" checked={rights.beats_licensed} onChange={e=>setRights({...rights,beats_licensed:e.target.checked})}/> Kullanılan beat ve altyapı lisanslarının dağıtıma izin verdiğini onaylarım.</label>
+      <button type="button" className="secondary-button" disabled={busy||!Object.values(rights).every(Boolean)} onClick={saveRights}>Beyanları onayla ve kaydet</button>
+     </div>
+     {validation&&<div className="validation-result"><strong>{validation.valid?"Ön doğrulama başarılı":"Eksik metadata alanları var"}</strong><span>{validation.valid?"Temel alanlar tamamlandı. Partner kontrolü ayrıca gereklidir.":validation.missing_fields.join(" · ")}</span></div>}
+    </div>
     <div className="upload-grid">
      <div className="upload-tile"><div className="tile-icon"><AudioLines/></div><h3>Master ses dosyası</h3><p>WAV, FLAC, MP3 veya M4A · En fazla 500 MB</p><label className="file-picker">Dosya seç<input type="file" accept=".wav,.flac,.mp3,.m4a,audio/*" onChange={e=>setAudio(e.target.files?.[0]||null)}/></label>{audio&&<div className="file-picked">{audio.name}<button onClick={()=>setAudio(null)} type="button">×</button></div>}{audio&&<button className="secondary-button" disabled={busy} onClick={()=>sendFile("audio",audio)}>Ses dosyasını yükle</button>}{audioProgress>0&&audioProgress<100&&<div className="progress"><i style={{width:audioProgress+"%"}}/></div>}{assetByKind.audio&&<small className="asset-info">Yüklendi · {assetByKind.audio.duration_seconds??"—"} sn · {assetByKind.audio.sample_rate??"—"} Hz</small>}</div>
      <div className="upload-tile"><div className="tile-icon"><ImageIcon/></div><h3>Kapak görseli</h3><p>JPG veya PNG · Kare · En az 1400 × 1400 px · 15 MB</p><label className="file-picker">Görsel seç<input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={e=>setCover(e.target.files?.[0]||null)}/></label>{cover&&<div className="file-picked">{cover.name}<button onClick={()=>setCover(null)} type="button">×</button></div>}{cover&&<button className="secondary-button" disabled={busy} onClick={()=>sendFile("cover",cover)}>Kapağı yükle</button>}{coverProgress>0&&coverProgress<100&&<div className="progress"><i style={{width:coverProgress+"%"}}/></div>}{assetByKind.cover&&<small className="asset-info">Doğrulandı · {assetByKind.cover.width} × {assetByKind.cover.height} · JPEG</small>}</div>
