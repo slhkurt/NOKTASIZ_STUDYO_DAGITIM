@@ -116,3 +116,8 @@ export async function getSongRightsHistory(songId){const {data}=await api.get(`/
 export async function listSongRoyaltySplits(songId){const {data}=await api.get(`/songs/${songId}/royalty-splits`);return data;}
 export async function createSongRoyaltySplit(songId,payload){const {data}=await api.post(`/songs/${songId}/royalty-splits`,payload);return data;}
 export async function deleteSongRoyaltySplit(songId,splitId){const {data}=await api.delete(`/songs/${songId}/royalty-splits/${splitId}`);return data;}
+
+export async function createRoyaltyInvitation(songId,payload){const {data}=await api.post(`/royalty-invitations/songs/${songId}/royalty-invitations`,payload);return data;}
+export async function listRoyaltyInvitations(songId){const {data}=await api.get(`/royalty-invitations/songs/${songId}/royalty-invitations`);return data;}
+export async function revokeRoyaltyInvitation(songId,invitationId){const {data}=await api.delete(`/royalty-invitations/songs/${songId}/royalty-invitations/${invitationId}`);return data;}
+export async function respondRoyaltyInvitation(payload){const {data}=await api.post("/royalty-invitations/respond",payload);return data;}
