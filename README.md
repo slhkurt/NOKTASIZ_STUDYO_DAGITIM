@@ -41,6 +41,9 @@ Swagger: http://localhost:8000/docs
 - POST /api/v1/analytics/imports
 - GET /api/v1/analytics/overview
 - GET /api/v1/analytics/songs/{song_id}
+- POST /api/v1/seo/generate
+- GET /api/v1/seo/plans
+- PATCH /api/v1/seo/contents/{content_id}
 
 ## Analytics rapor biçimi
 CSV/XLSX ilk sayfasında şu kolonlar beklenir: `ISRC,date,streams,gross_revenue,currency`. Rapor satırları kullanıcının kendi şarkılarına ait ISRC ile eşleştirilir. Eşleşmeyen/bozuk satırlar hata olarak raporlanır; geçerli satırlar içe aktarılabilir. Aynı platform ve kullanıcı için aynı dosyanın SHA-256 özeti ikinci kez içe aktarılamaz.
@@ -62,6 +65,7 @@ pytest
 - 0.6: Platform kataloğu, adapter tabanlı iç inceleme kuyruğu, platform bazlı durum, idempotency, iptal ve olay geçmişi.
 - 0.7: CSV/XLSX rapor içe aktarma, ISRC eşleştirme, SHA-256 mükerrer rapor kontrolü, günlük dinlenme metrikleri ve para birimi bazlı brüt gelir analitiği.
 - 0.8: Sanatçı başına Spotify/Apple/YouTube/TikTok/Meta profil bağlantıları, platform alan adı doğrulaması, sahiplik kontrollü profil yönetimi ve manuel doğrulama takibi.
+- 0.9: Şarkı metadata verisinden yerel şablonlarla YouTube SEO, playlist pitch, Instagram/TikTok metni ve basın bülteni üretimi; düzenleme ve kaydetme.
 
 ## Bilinen sınırlar
 0.6 iç inceleme talebi gerçek platform teslimatı değildir. Yetkili dağıtım ortağı ve partner API erişimi bulunmamaktadır. Analitik raporları kullanıcı tarafından sağlanan kaynak dosyalardan gelir; otomatik Spotify/Apple/Meta rapor API bağlantısı yoktur. Dosyalar yerel depolamadadır; üretim için S3, resumable upload ve virüs taraması gerekir. Finansal veriler brüt rapor satırlarıdır; komisyon, net hakediş ve ödeme hesaplaması 1.1 aşamasındadır. Ürün üretime hazır olarak değerlendirilmemelidir.

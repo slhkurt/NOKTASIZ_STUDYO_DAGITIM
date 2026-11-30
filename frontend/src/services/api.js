@@ -68,3 +68,7 @@ export async function getAnalyticsOverview(){
 export async function listArtistProfiles(){const {data}=await api.get("/profiles");return data;}
 export async function createArtistProfile(payload){const {data}=await api.post("/profiles",payload);return data;}
 export async function requestArtistVerification(profileId,payload={}){const {data}=await api.post(`/profiles/${profileId}/verification`,payload);return data;}
+
+export async function generateSeoContent(payload){const {data}=await api.post("/seo/generate",payload);return data;}
+export async function listSeoPlans(songId){const {data}=await api.get("/seo/plans",{params:songId?{song_id:songId}:{}});return data;}
+export async function updatePromotionalContent(contentId,body){const {data}=await api.patch(`/seo/contents/${contentId}`,{body});return data;}

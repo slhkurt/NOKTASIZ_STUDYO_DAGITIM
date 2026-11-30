@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2 } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSong, getAnalyticsOverview, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, requestArtistVerification, setAccessToken, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSong, generateSeoContent, getAnalyticsOverview, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -41,6 +41,7 @@ function Studio({user,onLogout}){
  const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]);
  const [reportFile,setReportFile]=useState(null),[reportPlatform,setReportPlatform]=useState("spotify"),[analyticsOverview,setAnalyticsOverview]=useState(null),[importJob,setImportJob]=useState(null);
  const [artistProfiles,setArtistProfiles]=useState([]),[profilePlatform,setProfilePlatform]=useState("spotify"),[profileUrl,setProfileUrl]=useState("");
+ const [seoPlan,setSeoPlan]=useState(null),[seoLanguage,setSeoLanguage]=useState("tr");
  const [audio,setAudio]=useState(null),[cover,setCover]=useState(null),[audioProgress,setAudioProgress]=useState(0),[coverProgress,setCoverProgress]=useState(0);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
  async function load(){
@@ -87,6 +88,21 @@ function Studio({user,onLogout}){
 
 
 
+
+ async function generateSeo(){
+  if(!selectedSong)return;setBusy(true);setError("");setNotice("");
+  try{setSeoPlan(await generateSeoContent({song_id:Number(selectedSong),language:seoLanguage}));setNotice("Tanıtım içerikleri yerel şablonlarla oluşturuldu. İçerikleri düzenleyip kopyalayabilirsin.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function saveSeoContent(contentId,body){
+  setBusy(true);setError("");
+  try{const updated=await updatePromotionalContent(contentId,body);setSeoPlan(prev=>({...prev,contents:prev.contents.map(item=>item.id===contentId?{...item,body:updated.body}:item)}));setNotice("Tanıtım metni kaydedildi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function copyText(value){
+  try{await navigator.clipboard.writeText(value);setNotice("Metin panoya kopyalandı.");}
+  catch(e){setError("Panoya kopyalama başarısız. Metni seçerek kopyalayabilirsin.");}
+ }
  async function addArtistProfile(e){
   e.preventDefault();if(!selectedArtist)return;setBusy(true);setError("");setNotice("");
   try{await createArtistProfile({artist_id:Number(selectedArtist),platform_code:profilePlatform,profile_url:profileUrl});setProfileUrl("");setArtistProfiles(await listArtistProfiles());setNotice("Sanatçı platform profili kaydedildi.");}
@@ -202,6 +218,15 @@ function Studio({user,onLogout}){
    </form>
    <div className="profile-list">{artistProfiles.filter(p=>String(p.artist_id)===String(selectedArtist)).length===0?<p className="helper">Bu sanatçı için henüz platform profili eklenmedi.</p>:artistProfiles.filter(p=>String(p.artist_id)===String(selectedArtist)).map(profile=><article className="profile-row" key={profile.id}><div><strong>{profile.platform_name}</strong><a href={profile.profile_url} target="_blank" rel="noreferrer">{profile.profile_url}</a><small>Durum: {profile.verification_status}</small></div>{profile.verification_status!=="manual_pending"&&<button className="text-button" type="button" disabled={busy} onClick={()=>verifyArtistProfile(profile.id)}>Doğrulama sürecini takip et</button>}</article>)}</div>
    <p className="distribution-disclaimer">Bu ekran profil bağlantılarını ve manuel doğrulama takibini yönetir; Spotify for Artists, Apple Music for Artists veya diğer platformlara otomatik doğrulama başvurusu göndermez.</p>
+  </section>
+
+  <section className="panel seo-panel">
+   <div className="panel-heading"><div><span className="step">07</span><h2>AI & SEO stüdyosu</h2></div><Activity/></div>
+   <p className="muted distribution-note">Şarkı bilgilerine göre YouTube, Spotify pitch, Instagram, TikTok ve basın içerikleri oluştur. Bu sürüm gerçek AI servisi değil, düzenlenebilir yerel şablon üreticisidir.</p>
+   <div className="seo-controls"><label>Dil<select value={seoLanguage} onChange={e=>setSeoLanguage(e.target.value)}><option value="tr">Türkçe</option><option value="en">English</option></select></label><button className="primary-button" disabled={busy||!selected} onClick={generateSeo}>İçerik paketi oluştur</button></div>
+   {seoPlan&&<div className="seo-results"><div className="seo-summary"><strong>{seoPlan.youtube_title}</strong><small>Üretim modu: {seoPlan.generation_mode} · Anahtar kelimeler: {seoPlan.keywords.join(", ")}</small><small>Hashtag: {seoPlan.hashtags.join(" ")}</small></div>
+    {seoPlan.contents.map(item=><article className="seo-content" key={item.id}><div><strong>{item.channel.toUpperCase()} · {item.content_type}</strong><div className="seo-actions"><button type="button" className="text-button" onClick={()=>copyText(item.body)}>Kopyala</button><button type="button" className="text-button" disabled={busy} onClick={()=>saveSeoContent(item.id,item.body)}>Kaydet</button></div></div><textarea rows="4" value={item.body} onChange={e=>setSeoPlan(prev=>({...prev,contents:prev.contents.map(c=>c.id===item.id?{...c,body:e.target.value}:c)}))}/></article>)}
+   </div>}
   </section>
   <section className="panel analytics-panel">
    <div className="panel-heading"><div><span className="step">05</span><h2>Dinlenme ve gelir raporları</h2></div><Activity/></div>
