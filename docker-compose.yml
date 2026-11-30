@@ -21,6 +21,18 @@ services:
     depends_on:
       db: {condition: service_healthy}
     volumes: [./backend:/app]
+  distribution-worker:
+    build: ./backend
+    command: ["python", "-m", "app.workers.distribution_preflight"]
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://noktasiz:noktasiz_dev@db:5432/noktasiz}
+      DDEX_ERN_XSD_PATH: ${DDEX_ERN_XSD_PATH:-/app/ddex-schemas/ern432/release-notification.xsd}
+    volumes:
+      - ./backend:/app
+      - ./ddex-schemas:/app/ddex-schemas:ro
+    depends_on:
+      db: {condition: service_healthy}
   frontend:
     build: ./frontend
     environment:
