@@ -1,5 +1,5 @@
 from functools import lru_cache
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
@@ -28,6 +28,23 @@ class Settings(BaseSettings):
     password_reset_expire_minutes: int = Field(default=30, ge=5, le=180)
     email_action_cooldown_seconds: int = Field(default=60, ge=10, le=3600)
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
+
+    @model_validator(mode="after")
+    def validate_production_settings(self):
+        if self.app_env.lower() == "production":
+            if self.secret_key == "development-only-secret-key-change-before-production-2026" or len(self.secret_key) < 32:
+                raise ValueError("Production SECRET_KEY must be a unique random value of at least 32 characters.")
+            if self.database_url.startswith("sqlite"):
+                raise ValueError("Production DATABASE_URL must use PostgreSQL.")
+            if not self.cors_origin_list or "*" in self.cors_origin_list:
+                raise ValueError("Production CORS_ORIGINS must list explicit trusted origins.")
+            if any(not origin.startswith("https://") for origin in self.cors_origin_list):
+                raise ValueError("Production CORS origins must use HTTPS.")
+            if not self.public_app_url.startswith("https://"):
+                raise ValueError("Production PUBLIC_APP_URL must use HTTPS.")
+            if not self.smtp_host or not self.smtp_from_email:
+                raise ValueError("Production transactional SMTP must be configured.")
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:
