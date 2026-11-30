@@ -129,4 +129,6 @@ Detaylar: docs/PHASE_2_0_ROYALTY_SPLITS.md
 
 ## Phase 2.1 — İş birlikçi onayı
 
+Davet bağlantısı uygulama kök adresindeki `royalty_invite` sorgu parametresini taşır; alıcı önce oturum açar, ardından panelde kabul veya ret işlemini tamamlar.
+
 Şarkı bazında iş birlikçi telif payı davetleri, doğrulanmış e-posta hesabıyla açık kabul/ret, 7 günlük davet süresi, iptal ve davet geçmişi eklendi. Bekleyen davet payları %100 pay sınırında rezerve edilir. Hakediş CSV dökümü tahmini dahili kayıt niteliğindedir; ödeme belgesi değildir. Ayrıntılar: [Phase 2.1 dokümanı](docs/PHASE_2_1_ROYALTY_INVITATIONS.md).
