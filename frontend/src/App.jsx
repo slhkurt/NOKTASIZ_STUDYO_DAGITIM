@@ -87,7 +87,7 @@ function Studio({user,onLogout}){
  const [metadata,setMetadata]=useState({title:"",alternate_title:"",genre:"",subgenre:"",language:"tr",release_date:"",composer:"",lyricist:"",producer:"",label:"",copyright_owner:"",phonogram_copyright:"",copyright_notice:"",version:"",isrc:"",lyrics:"",explicit:false});
  const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
  const [contributors,setContributors]=useState([]),[newContributor,setNewContributor]=useState({name:"",role:"performer",sort_order:0}),[rightsHistory,setRightsHistory]=useState([]);
- const [royaltySplits,setRoyaltySplits]=useState([]),[newSplit,setNewSplit]=useState({beneficiary_name:"",role:"producer",share_percent:""});
+ const [royaltySplits,setRoyaltySplits]=useState([]),[newSplit,setNewSplit]=useState({beneficiary_name:"",role:"producer",share_percent:""});\n const [royaltyInvitations,setRoyaltyInvitations]=useState([]),[newRoyaltyInvite,setNewRoyaltyInvite]=useState({invited_email:"",beneficiary_name:"",role:"producer",share_percent:""}),[latestInvitationUrl,setLatestInvitationUrl]=useState("");\n const [royaltyInviteToken,setRoyaltyInviteToken]=useState(()=>new URLSearchParams(window.location.search).get("royalty_invite")||"");
  const [validation,setValidation]=useState(null);
  const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]),[integrationStatus,setIntegrationStatus]=useState(null),[ddexSchemaStatus,setDdexSchemaStatus]=useState(null);
  const [releaseReadiness,setReleaseReadiness]=useState(null);
@@ -113,7 +113,7 @@ function Studio({user,onLogout}){
   getSongRights(selectedSong).then(()=>setRights({owner_confirmation:true,distribution_permission:true,samples_cleared:true,beats_licensed:true})).catch(()=>setRights({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false}));
   listSongContributors(selectedSong).then(setContributors).catch(()=>setContributors([]));
   getSongRightsHistory(selectedSong).then(setRightsHistory).catch(()=>setRightsHistory([]));
-  listSongRoyaltySplits(selectedSong).then(setRoyaltySplits).catch(()=>setRoyaltySplits([]));
+  listSongRoyaltySplits(selectedSong).then(setRoyaltySplits).catch(()=>setRoyaltySplits([]));\n  listRoyaltyInvitations(selectedSong).then(setRoyaltyInvitations).catch(()=>setRoyaltyInvitations([]));
   setValidation(null);setReleaseReadiness(null);
  },[selectedSong,songs]);
  const selected=useMemo(()=>songs.find(s=>String(s.id)===String(selectedSong)),[songs,selectedSong]);
@@ -157,6 +157,29 @@ function Studio({user,onLogout}){
   const percent=Number(newSplit.share_percent);if(!Number.isFinite(percent)||percent<=0||percent>100){setError("Pay oranı %0 ile %100 arasında olmalıdır.");return;}
   setBusy(true);setError("");setNotice("");
   try{await createSongRoyaltySplit(selectedSong,{beneficiary_name:newSplit.beneficiary_name.trim(),role:newSplit.role,share_bps:Math.round(percent*100)});setRoyaltySplits(await listSongRoyaltySplits(selectedSong));setNewSplit({beneficiary_name:"",role:"producer",share_percent:""});setNotice("Gelir paylaşım oranı kaydedildi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function sendRoyaltyInvitation(e){
+  e.preventDefault();if(!selectedSong)return;
+  const percent=Number(newRoyaltyInvite.share_percent);
+  if(!Number.isFinite(percent)||percent<=0||percent>100){setError("Davet payı %0 ile %100 arasında olmalıdır.");return;}
+  setBusy(true);setError("");setNotice("");
+  try{
+   const result=await createRoyaltyInvitation(selectedSong,{invited_email:newRoyaltyInvite.invited_email.trim(),beneficiary_name:newRoyaltyInvite.beneficiary_name.trim(),role:newRoyaltyInvite.role,share_bps:Math.round(percent*100)});
+   setRoyaltyInvitations(await listRoyaltyInvitations(selectedSong));
+   setNewRoyaltyInvite({invited_email:"",beneficiary_name:"",role:"producer",share_percent:""});
+   setNotice(result.email_sent?"Davet e-postası gönderildi.":"SMTP yapılandırılmadığı için e-posta gönderilemedi; davet bağlantısını aşağıdan paylaşabilirsin.");
+   if(result.invitation_url) setLatestInvitationUrl(result.invitation_url);
+  }catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function cancelRoyaltyInvitation(id){
+  setBusy(true);setError("");setNotice("");
+  try{await revokeRoyaltyInvitation(selectedSong,id);setRoyaltyInvitations(await listRoyaltyInvitations(selectedSong));setNotice("Bekleyen davet iptal edildi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function decideRoyaltyInvitation(decision){
+  setBusy(true);setError("");setNotice("");
+  try{const result=await respondRoyaltyInvitation({token:royaltyInviteToken,decision});setNotice(result.message);setRoyaltyInviteToken("");window.history.replaceState({}, "", window.location.pathname);if(selectedSong){setRoyaltySplits(await listSongRoyaltySplits(selectedSong));setRoyaltyInvitations(await listRoyaltyInvitations(selectedSong));}}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
  async function removeRoyaltySplit(id){
@@ -263,7 +286,7 @@ function Studio({user,onLogout}){
  }
  const assetByKind=Object.fromEntries(assets.map(a=>[a.kind,a]));
  return <div className="studio">
-  <header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Disc3 size={22}/></span><span>NOKTASIZ <b>STÜDYO</b></span></a><div className="user-menu"><span>{user?.email}</span><button className="icon-button" onClick={onLogout} title="Çıkış yap"><LogOut size={17}/></button></div></header>
+  <header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Disc3 size={22}/></span><span>NOKTASIZ <b>STÜDYO</b></span></a><div className="user-menu"><span>{user?.email}</span><button className="icon-button" onClick={onLogout} title="Çıkış yap"><LogOut size={17}/></button></div></header>\n  {royaltyInviteToken&&<section className="royalty-invite-consent"><div><p className="eyebrow">İŞ BİRLİKÇİ DAVETİ</p><h2>Telif payı daveti</h2><p>Bu daveti kabul ederseniz hesabınızda pay kaydı oluşturulur. Devam etmek için davet e-postasıyla aynı doğrulanmış hesapta oturum açmış olmalısınız.</p></div><div className="consent-actions"><button className="primary-button" disabled={busy} onClick={()=>decideRoyaltyInvitation("accept")}>Payı kabul et</button><button className="secondary-button" disabled={busy} onClick={()=>decideRoyaltyInvitation("reject")}>Reddet</button></div></section>}
   <section className="welcome"><div><p className="eyebrow">SANATÇI ÇALIŞMA ALANI · 0.7</p><h1>Stüdyona hoş geldin.</h1><p className="muted">Sanatçı profillerini, şarkı taslaklarını ve master dosyalarını yönet.</p></div><span className="live-chip"><i/> GÜVENLİ DOSYA ALTYAPISI</span></section>
   {error&&<div className="alert alert-error">{error}</div>}{notice&&<div className="alert alert-success"><CheckCircle2 size={17}/>{notice}</div>}
   <div className="workspace-grid">
@@ -340,6 +363,19 @@ function Studio({user,onLogout}){
       </form>
       {royaltySplits.length===0?<p className="helper">Pay tanımlanmadığında hesaplamadaki sanatçı payının tamamı katalog sahibine ait kabul edilir.</p>:royaltySplits.map(item=><div className="contributor-row royalty-split-row" key={item.id}><strong>{item.beneficiary_name}</strong><span>{item.role}</span><b>%{item.share_percent}</b><button type="button" className="danger-text-button" disabled={busy} onClick={()=>removeRoyaltySplit(item.id)}>Sil</button></div>)}
       <p className="helper">Kalan %{Math.max(0,100-royaltySplits.reduce((sum,item)=>sum+item.share_bps,0)/100).toFixed(2)} katalog sahibinde kalır. Bu kayıtlar hesaplama anında sabitlenir; otomatik ödeme veya hak sahipliği doğrulaması değildir.</p>
+     </section>
+     <section className="credits-box royalty-invitation-box">
+      <div className="metadata-title"><div><h3>İş birlikçi onay davetleri</h3><p>Pay sahibi e-posta doğrulaması yapıp açıkça kabul etmeden telif paylaşımına eklenmez.</p></div><span className="credits-count">{royaltyInvitations.filter(x=>x.status==="pending").length} bekleyen</span></div>
+      <form className="contributor-add royalty-invite-form" onSubmit={sendRoyaltyInvitation}>
+       <input type="email" aria-label="Davet e-posta adresi" placeholder="İş birlikçinin e-posta adresi" value={newRoyaltyInvite.invited_email} onChange={e=>setNewRoyaltyInvite({...newRoyaltyInvite,invited_email:e.target.value})} required/>
+       <input aria-label="İş birlikçi adı" placeholder="Ad / sahne adı" maxLength="160" value={newRoyaltyInvite.beneficiary_name} onChange={e=>setNewRoyaltyInvite({...newRoyaltyInvite,beneficiary_name:e.target.value})} required/>
+       <select aria-label="Davet rolü" value={newRoyaltyInvite.role} onChange={e=>setNewRoyaltyInvite({...newRoyaltyInvite,role:e.target.value})}><option value="composer">Besteci</option><option value="lyricist">Söz yazarı</option><option value="producer">Prodüktör</option><option value="performer">Sanatçı</option><option value="featuring">Konuk sanatçı</option><option value="arranger">Aranjör</option><option value="remixer">Remixer</option><option value="other">Diğer</option></select>
+       <input aria-label="Davet pay yüzdesi" type="number" min="0.01" max="100" step="0.01" placeholder="Pay %" value={newRoyaltyInvite.share_percent} onChange={e=>setNewRoyaltyInvite({...newRoyaltyInvite,share_percent:e.target.value})} required/>
+       <button className="secondary-button" disabled={busy}>Onay daveti gönder</button>
+      </form>
+      {latestInvitationUrl&&<div className="invitation-share"><small>Son davet bağlantısı · E-posta gönderilemediyse alıcıyla güvenli kanaldan paylaş</small><a href={latestInvitationUrl}>{latestInvitationUrl}</a><button type="button" className="text-button" onClick={()=>navigator.clipboard?.writeText(latestInvitationUrl)}>Bağlantıyı kopyala</button></div>}
+      {royaltyInvitations.length===0?<p className="helper">Henüz iş birlikçi daveti oluşturulmadı.</p>:royaltyInvitations.map(item=><div className="invitation-row" key={item.id}><div><strong>{item.beneficiary_name} · %{item.share_percent}</strong><small>{item.invited_email} · {item.role} · {new Date(item.expires_at).toLocaleDateString("tr-TR")} tarihine kadar</small></div><span className={item.status==="accepted"?"invitation-accepted":item.status==="pending"?"invitation-pending":"invitation-closed"}>{({pending:"Bekliyor",accepted:"Kabul edildi",rejected:"Reddedildi",expired:"Süresi doldu",revoked:"İptal edildi"})[item.status]||item.status}</span>{item.status==="pending"&&<button type="button" className="danger-text-button" disabled={busy} onClick={()=>cancelRoyaltyInvitation(item.id)}>İptal</button>}</div>)}
+      <p className="helper">Davetler 7 gün geçerlidir. Kabul için davet edilen e-posta ile eşleşen doğrulanmış hesap gerekir. Bu kayıt tek başına hukuki hak sahipliği veya ödeme doğrulaması değildir.</p>
      </section>
      <section className="rights-history">
       <div className="metadata-title"><div><h3>Telif beyanı geçmişi</h3><p>Her onay yeni bir kayıt olarak saklanır; önceki beyanlar değiştirilmez.</p></div></div>
