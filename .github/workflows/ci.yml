@@ -16,8 +16,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: DATABASE_URL=sqlite:///./ci.db pytest
       - run: DATABASE_URL=sqlite:///./ci.db alembic upgrade head
+      - run: DATABASE_URL=sqlite:///./ci.db pytest
   frontend:
     runs-on: ubuntu-latest
     defaults:
