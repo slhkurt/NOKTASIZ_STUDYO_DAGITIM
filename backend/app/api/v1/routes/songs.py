@@ -12,9 +12,10 @@ from app.models.metadata_version import MetadataVersion
 from app.models.song import Song
 from app.models.song_contributor import SongContributor
 from app.models.song_rights import SongRights
+from app.models.song_rights_history import SongRightsHistory
 from app.models.song_asset import SongAsset
 from app.models.user import User
-from app.schemas.song import AlbumCreate, AlbumResponse, ContributorCreate, ContributorResponse, RightsAcceptance, RightsResponse, SongCreate, SongResponse, SongUpdate
+from app.schemas.song import AlbumCreate, AlbumResponse, ContributorCreate, ContributorUpdate, ContributorResponse, RightsAcceptance, RightsResponse, SongCreate, SongResponse, SongUpdate
 
 router = APIRouter()
 ALLOWED_FILTERS = {"draft", "pending_review", "processing", "live", "rejected", "failed"}
@@ -112,6 +113,29 @@ def add_contributor(song_id: int, payload: ContributorCreate, db: Session = Depe
     db.commit()
     db.refresh(contributor)
     return contributor
+
+@router.patch("/{song_id}/contributors/{contributor_id}", response_model=ContributorResponse)
+def update_contributor(song_id: int, contributor_id: int, payload: ContributorUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    owned_song(db, song_id, user)
+    contributor = db.scalar(select(SongContributor).where(SongContributor.id == contributor_id, SongContributor.song_id == song_id))
+    if contributor is None:
+        raise HTTPException(status_code=404, detail="Katkıcı kaydı bulunamadı.")
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(contributor, key, value)
+    db.commit()
+    db.refresh(contributor)
+    return contributor
+
+
+@router.delete("/{song_id}/contributors/{contributor_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_contributor(song_id: int, contributor_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    owned_song(db, song_id, user)
+    contributor = db.scalar(select(SongContributor).where(SongContributor.id == contributor_id, SongContributor.song_id == song_id))
+    if contributor is None:
+        raise HTTPException(status_code=404, detail="Katkıcı kaydı bulunamadı.")
+    db.delete(contributor)
+    db.commit()
+
 
 @router.get("/{song_id}/contributors", response_model=list[ContributorResponse])
 def list_contributors(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
