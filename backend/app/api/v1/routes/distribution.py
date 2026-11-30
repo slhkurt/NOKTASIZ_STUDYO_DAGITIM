@@ -8,6 +8,7 @@ from app.database.session import get_db
 from app.models.album import Album
 from app.models.artist import Artist
 from app.models.distribution_event import DistributionEvent
+from app.models.distribution_job import DistributionJob
 from app.models.distribution_item import DistributionItem
 from app.models.distribution_provider import DistributionProvider
 from app.models.distribution_request import DistributionRequest
@@ -143,7 +144,8 @@ def create_distribution_request(payload: DistributionRequestCreate, db: Session 
         item = DistributionItem(request_id=request.id, platform_id=platform.id, status=result.status, message=result.message, external_release_id=result.external_release_id, platform_url=result.platform_url)
         db.add(item)
         db.flush()
-        db.add(DistributionEvent(request_id=request.id, item_id=item.id, event_type="queued_for_internal_review", message=result.message, details={"platform_code": code, "external_submission": False}))
+        db.add(DistributionJob(request_id=request.id, item_id=item.id, status="awaiting_manual_review"))
+        db.add(DistributionEvent(request_id=request.id, item_id=item.id, event_type="queued_for_internal_review", message=result.message, details={"platform_code": code, "external_submission": False, "job_status": "awaiting_manual_review"}))
     try:
         db.commit()
     except Exception:
