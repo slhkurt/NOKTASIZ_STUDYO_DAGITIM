@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import and_, or_, select
 from app.core.config import settings
@@ -31,7 +31,7 @@ logger = logging.getLogger("noktasiz.distribution_preflight")
 def process_one_job() -> bool:
     """Atomically claim and process one queued preflight job."""
     with SessionLocal() as db:
-        stale_before = datetime.now(timezone.utc).replace(tzinfo=None) - __import__("datetime").timedelta(minutes=10)
+        stale_before = datetime.now(timezone.utc) - timedelta(minutes=10)
         job = db.scalar(
             select(DistributionJob)
             .where(or_(
