@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "NOKTASIZ STÜDYO / DAĞITIM"
     app_env: str = "development"
-    app_version: str = "1.0.0"
+    app_version: str = "1.1.0"
     api_v1_prefix: str = "/api/v1"
     secret_key: str = "development-only-secret-key-change-before-production-2026"
     access_token_expire_minutes: int = 20
