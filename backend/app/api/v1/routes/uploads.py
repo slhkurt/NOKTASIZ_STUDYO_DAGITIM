@@ -56,95 +56,17 @@ async def save_upload_stream(upload: UploadFile, destination: Path, max_bytes: i
 
 def replace_asset(db: Session, song_id: int, kind: str, record: SongAsset):
     previous = db.scalar(select(SongAsset).where(SongAsset.song_id == song_id, SongAsset.kind == kind))
-    if previous:
-        previous_path = Path(settings.media_storage_path).resolve() / previous.storage_key
-        previous_path.unlink(missing_ok=True)
-        db.delete(previous)
-        db.flush()
-    db.add(record)
-    db.commit()
-    db.refresh(record)
-
-@router.post("/audio", status_code=status.HTTP_201_CREATED)
-async def upload_audio(song_id: int = Form(...), file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    song = owned_song(db, song_id, user)
-    extension = Path(file.filename or "").suffix.lower()
-    if extension not in AUDIO_TYPES:
-        raise HTTPException(status_code=415, detail="Yalnızca WAV, FLAC, MP3 ve M4A dosyaları kabul edilir.")
-    key, destination = new_storage_path("audio", extension)
+    previous_key = previous.storage_key if previous else None
     try:
-        size, digest, header = await save_upload_stream(file, destination, settings.max_audio_upload_bytes)
-        mime_type, signature_check = AUDIO_TYPES[extension]
-        if not signature_check(header):
-            raise HTTPException(status_code=415, detail="Dosya içeriği seçilen ses formatıyla eşleşmiyor.")
-        try:
-            media = MutagenFile(str(destination))
-            if media is None or not getattr(media, "info", None):
-                raise ValueError("Unsupported audio metadata")
-            info = media.info
-            duration = int(info.length) if getattr(info, "length", None) else None
-            bitrate = int(info.bitrate) if getattr(info, "bitrate", None) else None
-            sample_rate = int(info.sample_rate) if getattr(info, "sample_rate", None) else None
-            channels = int(info.channels) if getattr(info, "channels", None) else None
-        except Exception as exc:
-            raise HTTPException(status_code=422, detail="Ses dosyasının metadata bilgileri okunamadı veya dosya bozuk.") from exc
-        asset = SongAsset(song_id=song.id, kind="audio", original_filename=(file.filename or "audio")[:255], storage_key=key, mime_type=mime_type, size_bytes=size, sha256=digest, duration_seconds=duration, bitrate=bitrate, sample_rate=sample_rate, channels=channels)
-        replace_asset(db, song.id, "audio", asset)
-        return {"id": asset.id, "song_id": song.id, "kind": asset.kind, "filename": asset.original_filename, "size_bytes": size, "sha256": digest, "duration_seconds": duration, "bitrate": bitrate, "sample_rate": sample_rate, "channels": channels, "storage_status": "stored"}
+        if previous:
+            db.delete(previous)
+            db.flush()
+        db.add(record)
+        db.commit()
+        db.refresh(record)
     except Exception:
-        destination.unlink(missing_ok=True)
+        db.rollback()
         raise
+    if previous_key:
+        (Path(settings.media_storage_path).resolve() / previous_key).unlink(missing_ok=True)
 
-@router.post("/cover", status_code=status.HTTP_201_CREATED)
-async def upload_cover(song_id: int = Form(...), file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    song = owned_song(db, song_id, user)
-    extension = Path(file.filename or "").suffix.lower()
-    if extension not in {".jpg", ".jpeg", ".png"}:
-        raise HTTPException(status_code=415, detail="Kapak için JPG, JPEG veya PNG dosyası yükleyin.")
-    fd, temporary_name = tempfile.mkstemp(prefix="noktasiz-cover-")\n    os.close(fd)\n    temporary = Path(temporary_name)
-    try:
-        size, _raw_digest, _header = await save_upload_stream(file, temporary, settings.max_cover_upload_bytes)
-        try:
-            with Image.open(temporary) as image:
-                image.verify()
-            with Image.open(temporary) as image:
-                width, height = image.size
-                if width != height:
-                    raise HTTPException(status_code=422, detail="Kapak görseli kare formatta olmalıdır.")
-                if width < settings.min_cover_dimension:
-                    raise HTTPException(status_code=422, detail=f"Kapak çözünürlüğü en az {settings.min_cover_dimension} × {settings.min_cover_dimension} piksel olmalıdır.")
-                image = image.convert("RGB")
-                key, destination = new_storage_path("covers", ".jpg")
-                image.save(destination, format="JPEG", quality=95, optimize=True)
-        except HTTPException:
-            raise
-        except (UnidentifiedImageError, OSError, ValueError) as exc:
-            raise HTTPException(status_code=415, detail="Görsel okunamadı veya desteklenmeyen bir dosya.") from exc
-        digest = hashlib.sha256(destination.read_bytes()).hexdigest()
-        final_size = destination.stat().st_size
-        asset = SongAsset(song_id=song.id, kind="cover", original_filename=(file.filename or "cover")[:255], storage_key=key, mime_type="image/jpeg", size_bytes=final_size, sha256=digest, width=width, height=height)
-        replace_asset(db, song.id, "cover", asset)
-        return {"id": asset.id, "song_id": song.id, "kind": asset.kind, "filename": asset.original_filename, "size_bytes": final_size, "sha256": digest, "width": width, "height": height, "format": "JPEG", "source_size_bytes": size, "storage_status": "stored"}
-    except Exception:
-        if "destination" in locals():
-            destination.unlink(missing_ok=True)
-        raise
-    finally:
-        temporary.unlink(missing_ok=True)
-
-@router.get("/songs/{song_id}/assets")
-def list_song_assets(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    owned_song(db, song_id, user)
-    assets = db.scalars(select(SongAsset).where(SongAsset.song_id == song_id).order_by(SongAsset.kind))
-    return [{"id": item.id, "kind": item.kind, "filename": item.original_filename, "mime_type": item.mime_type, "size_bytes": item.size_bytes, "sha256": item.sha256, "duration_seconds": item.duration_seconds, "bitrate": item.bitrate, "sample_rate": item.sample_rate, "channels": item.channels, "width": item.width, "height": item.height, "download_url": f"/api/v1/uploads/assets/{item.id}/file"} for item in assets]
-
-@router.get("/assets/{asset_id}/file")
-def download_song_asset(asset_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    asset = db.scalar(select(SongAsset).join(Song, SongAsset.song_id == Song.id).join(Artist, Song.artist_id == Artist.id).where(SongAsset.id == asset_id, Artist.user_id == user.id))
-    if not asset:
-        raise HTTPException(status_code=404, detail="Dosya bulunamadı.")
-    root = Path(settings.media_storage_path).resolve()
-    path = (root / asset.storage_key).resolve()
-    if root not in path.parents or not path.is_file():
-        raise HTTPException(status_code=404, detail="Depolanan dosya bulunamadı.")
-    return FileResponse(path, media_type=asset.mime_type, filename=asset.original_filename)
