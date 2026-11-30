@@ -1,8 +1,29 @@
 import axios from "axios";
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1",
-  timeout: 10000,
+  timeout: 30000,
+  withCredentials: true,
+});
+let accessToken = null;
+export function setAccessToken(token) { accessToken = token || null; }
+api.interceptors.request.use((config) => {
+  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  return config;
 });
 export async function getSystemHealth(){const {data}=await api.get("/health");return data;}
 export async function getSystemVersion(){const {data}=await api.get("/system/version");return data;}
+export async function refreshSession(){const {data}=await api.post("/auth/refresh");setAccessToken(data.access_token);return data;}
+export async function login(credentials){const {data}=await api.post("/auth/login",credentials);setAccessToken(data.access_token);return data;}
+export async function registerAccount(details){const {data}=await api.post("/auth/register",details);return data;}
+export async function logout(){try{await api.post("/auth/logout");}finally{setAccessToken(null);}}
+export async function listArtists(){const {data}=await api.get("/artists");return data;}
+export async function createArtist(payload){const {data}=await api.post("/artists",payload);return data;}
+export async function listSongs(){const {data}=await api.get("/songs");return data;}
+export async function createSong(payload){const {data}=await api.post("/songs",payload);return data;}
+export async function listSongAssets(songId){const {data}=await api.get(`/uploads/songs/${songId}/assets`);return data;}
+export async function uploadSongAsset(kind,songId,file,onProgress){
+ const form=new FormData();form.append("song_id",String(songId));form.append("file",file);
+ const {data}=await api.post(`/uploads/${kind}`,form,{timeout:0,onUploadProgress:e=>onProgress?.(e.total?Math.round(e.loaded*100/e.total):0)});
+ return data;
+}
 export default api;
