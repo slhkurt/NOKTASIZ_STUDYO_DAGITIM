@@ -13,8 +13,10 @@ from app.models.song import Song
 from app.models.song_contributor import SongContributor
 from app.models.song_rights import SongRights
 from app.models.song_rights_history import SongRightsHistory
+from app.models.song_royalty_split import SongRoyaltySplit
 from app.models.song_asset import SongAsset
 from app.models.user import User
+from app.schemas.royalty_split import SongRoyaltySplitCreate
 from app.schemas.song import AlbumCreate, AlbumResponse, ContributorCreate, ContributorUpdate, ContributorResponse, RightsAcceptance, RightsResponse, SongCreate, SongResponse, SongUpdate
 
 router = APIRouter()
@@ -142,6 +144,36 @@ def delete_contributor(song_id: int, contributor_id: int, db: Session = Depends(
 def list_contributors(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     owned_song(db, song_id, user)
     return list(db.scalars(select(SongContributor).where(SongContributor.song_id == song_id).order_by(SongContributor.sort_order, SongContributor.id)))
+
+
+@router.get("/{song_id}/royalty-splits")
+def list_song_royalty_splits(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    owned_song(db, song_id, user)
+    rows = db.scalars(select(SongRoyaltySplit).where(SongRoyaltySplit.song_id == song_id).order_by(SongRoyaltySplit.id)).all()
+    return [{"id": row.id, "song_id": row.song_id, "beneficiary_name": row.beneficiary_name, "role": row.role, "share_bps": row.share_bps, "share_percent": f"{row.share_bps / 100:.2f}"} for row in rows]
+
+
+@router.post("/{song_id}/royalty-splits", status_code=status.HTTP_201_CREATED)
+def create_song_royalty_split(song_id: int, payload: SongRoyaltySplitCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    owned_song(db, song_id, user)
+    current = db.scalar(select(func.coalesce(func.sum(SongRoyaltySplit.share_bps), 0)).where(SongRoyaltySplit.song_id == song_id)) or 0
+    if current + payload.share_bps > 10000:
+        raise HTTPException(status_code=422, detail={"message": "Katkıcı payları toplamı %100'ü aşamaz.", "current_share_bps": current, "remaining_share_bps": 10000 - current})
+    row = SongRoyaltySplit(song_id=song_id, **payload.model_dump())
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return {"id": row.id, "song_id": row.song_id, "beneficiary_name": row.beneficiary_name, "role": row.role, "share_bps": row.share_bps, "share_percent": f"{row.share_bps / 100:.2f}"}
+
+
+@router.delete("/{song_id}/royalty-splits/{split_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_song_royalty_split(song_id: int, split_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    owned_song(db, song_id, user)
+    row = db.scalar(select(SongRoyaltySplit).where(SongRoyaltySplit.id == split_id, SongRoyaltySplit.song_id == song_id))
+    if row is None:
+        raise HTTPException(status_code=404, detail="Telif payı kaydı bulunamadı.")
+    db.delete(row)
+    db.commit()
 
 @router.post("/{song_id}/rights", response_model=RightsResponse, status_code=status.HTTP_201_CREATED)
 def accept_song_rights(song_id: int, payload: RightsAcceptance, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
