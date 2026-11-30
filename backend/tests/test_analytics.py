@@ -35,8 +35,8 @@ def test_csv_report_import_and_analytics_aggregation():
     duplicate = client.post("/api/v1/analytics/imports", headers=headers, data={"platform_code": "spotify"}, files={"file": ("spotify-report.csv", csv_data, "text/csv")})
     assert duplicate.status_code == 409
     overlapping_csv = (
-        "ISRC,date,streams,gross_revenue,currency\\n"
-        "TRABC2600001,2026-10-01,10,0.100000,USD\\n"
+        "ISRC,date,streams,gross_revenue,currency\n"
+        "TRABC2600001,2026-10-01,10,0.100000,USD\n"
     ).encode()
     overlapping = client.post("/api/v1/analytics/imports", headers=headers, data={"platform_code": "spotify"}, files={"file": ("overlap.csv", overlapping_csv, "text/csv")})
     assert overlapping.status_code == 409
