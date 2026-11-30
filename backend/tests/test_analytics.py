@@ -130,4 +130,6 @@ TRROY2600001,2026-09-01,100,2.000000,EUR
     outsider_headers = {"Authorization": f"Bearer {outsider_login.json()['access_token']}"}
     denied = client.post(f"/api/v1/analytics/reports/{report_id}/calculate-royalties", headers=outsider_headers)
     assert denied.status_code == 404
+    denied_splits = client.get(f"/api/v1/songs/{_song_id}/royalty-splits", headers=outsider_headers)
+    assert denied_splits.status_code == 404
     assert client.get("/api/v1/analytics/royalties", headers=outsider_headers).json() == []
