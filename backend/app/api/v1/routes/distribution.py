@@ -144,8 +144,8 @@ def create_distribution_request(payload: DistributionRequestCreate, db: Session 
         item = DistributionItem(request_id=request.id, platform_id=platform.id, status=result.status, message=result.message, external_release_id=result.external_release_id, platform_url=result.platform_url)
         db.add(item)
         db.flush()
-        db.add(DistributionJob(request_id=request.id, item_id=item.id, status="awaiting_manual_review"))
-        db.add(DistributionEvent(request_id=request.id, item_id=item.id, event_type="queued_for_internal_review", message=result.message, details={"platform_code": code, "external_submission": False, "job_status": "awaiting_manual_review"}))
+        db.add(DistributionJob(request_id=request.id, item_id=item.id, status="queued_for_preflight"))
+        db.add(DistributionEvent(request_id=request.id, item_id=item.id, event_type="queued_for_internal_review", message=result.message, details={"platform_code": code, "external_submission": False, "job_status": "queued_for_preflight"}))
     try:
         db.commit()
     except Exception:
