@@ -35,6 +35,9 @@ Swagger: http://localhost:8000/docs
 - GET /api/v1/distribution/platforms
 - POST /api/v1/distribution/requests
 - GET /api/v1/distribution/requests
+- GET /api/v1/profiles
+- POST /api/v1/profiles
+- POST /api/v1/profiles/{profile_id}/verification
 - POST /api/v1/analytics/imports
 - GET /api/v1/analytics/overview
 - GET /api/v1/analytics/songs/{song_id}
@@ -58,6 +61,7 @@ pytest
 - 0.5: Albüm/EP, genişletilmiş müzik metadata, ISRC/UPC biçim doğrulaması, katkıcılar, telif beyanı, metadata doğrulama ve sürüm geçmişi.
 - 0.6: Platform kataloğu, adapter tabanlı iç inceleme kuyruğu, platform bazlı durum, idempotency, iptal ve olay geçmişi.
 - 0.7: CSV/XLSX rapor içe aktarma, ISRC eşleştirme, SHA-256 mükerrer rapor kontrolü, günlük dinlenme metrikleri ve para birimi bazlı brüt gelir analitiği.
+- 0.8: Sanatçı başına Spotify/Apple/YouTube/TikTok/Meta profil bağlantıları, platform alan adı doğrulaması, sahiplik kontrollü profil yönetimi ve manuel doğrulama takibi.
 
 ## Bilinen sınırlar
 0.6 iç inceleme talebi gerçek platform teslimatı değildir. Yetkili dağıtım ortağı ve partner API erişimi bulunmamaktadır. Analitik raporları kullanıcı tarafından sağlanan kaynak dosyalardan gelir; otomatik Spotify/Apple/Meta rapor API bağlantısı yoktur. Dosyalar yerel depolamadadır; üretim için S3, resumable upload ve virüs taraması gerekir. Finansal veriler brüt rapor satırlarıdır; komisyon, net hakediş ve ödeme hesaplaması 1.1 aşamasındadır. Ürün üretime hazır olarak değerlendirilmemelidir.

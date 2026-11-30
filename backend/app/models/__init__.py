@@ -15,5 +15,7 @@ from app.models.metric_import_job import MetricImportJob
 from app.models.revenue_report import RevenueReport
 from app.models.revenue_report_item import RevenueReportItem
 from app.models.platform_metric import PlatformMetric
+from app.models.platform_artist_profile import PlatformArtistProfile
+from app.models.artist_profile_verification import ArtistProfileVerification
 
-__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric"]
+__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification"]
