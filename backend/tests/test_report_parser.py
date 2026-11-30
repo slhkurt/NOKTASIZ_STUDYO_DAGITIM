@@ -32,7 +32,7 @@ def test_parser_rejects_duplicate_canonical_columns():
 def test_parser_rejects_non_xlsx_and_invalid_values():
     with pytest.raises(ValueError, match="geçerli bir Excel"):
         list(parse_report(b"not-an-excel-file", ".xlsx"))
-    with pytest.raises(ValueError, match="tam sayı"):
+    with pytest.raises(ValueError, match="64-bit"):
         parse_row({"isrc": "TRABC2600001", "date": "2026-10-01", "streams": "NaN", "gross_revenue": "0.1", "currency": "USD"})
 
 
