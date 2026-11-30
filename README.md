@@ -83,6 +83,10 @@ pytest
 - 1.2: Tek kullanımlık e-posta doğrulama ve şifre sıfırlama token'ları, SMTP adaptörü, doğrulama zorunluluğu (production), şifre sıfırlamada tüm oturumların iptali ve hesap kurtarma arayüzleri.
 - 1.3: Production Docker imajları, non-root backend, Nginx reverse proxy, healthcheck'ler, production Compose dosyası, production ayar doğrulaması ve CI container build.
 - 1.4: Yetkili dağıtım ortağı yapılandırma hazırlığı, güvenli durum API'si, gizli anahtarların UI'dan ayrılması, sandbox/production ayrımı ve sanatçı panelinde bağlantı hazırlık merkezi.
+- 1.5: Yayın hazırlık kontrolü, iç metadata manifesti ve ERN taslak oluşturma.
+- 1.6: DDEX ERN taslak üretimi ve entegrasyon hazırlığı.
+- 1.7: ISRC/UPC kayıt defteri ve kalıcı iç dağıtım işi kuyruğu.
+- 1.8: Yerel, ağ erişimi kapalı DDEX XSD doğrulama servisi, ayrı preflight worker, kuyruk hata durumları, tekrar kuyruğa alma, Docker worker servisi ve sanatçı paneli doğrulama görünümü.
 
 ## Dağıtım ortağı yapılandırması (1.4)
 
