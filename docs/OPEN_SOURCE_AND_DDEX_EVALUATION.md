@@ -21,7 +21,8 @@ DDEX'in güncel ERN baseline standardı 4.3.2'dir. DDEX, ilk kez uygulama geliş
 
 Kaynaklar:
 - https://kb.ddex.net/implementing-each-standard/electronic-release-notification-message-suite-%28ern%29/
-- https://kb.ddex.net/reference-material/standards-specifications/\n- https://kb.ddex.net/about-ddex-standards/ddex-standards/
+- https://kb.ddex.net/reference-material/standards-specifications/
+- https://kb.ddex.net/about-ddex-standards/ddex-standards/
 - https://kb.ddex.net/implementing-each-standard/best-practices-for-all-ddex-standards/guidance-on-xml-issues/locations-of-xsds/
 
 Implementation Licence ücretsizdir; ancak lisans başvurusunun tamamlanması DDEX standardını kullanma koşuludur. Bu lisans, DSP/aggregator erişimi, ticari kabul, kimlik bilgileri veya teslimat uç noktası sağlamaz. İlgili DSP'nin teknik ve ticari onboarding süreci ayrıca tamamlanmalıdır.
