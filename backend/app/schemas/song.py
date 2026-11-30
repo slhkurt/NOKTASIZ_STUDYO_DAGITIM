@@ -26,6 +26,7 @@ class SongCreate(BaseModel):
     version: str | None = Field(default=None, max_length=80)
     explicit: bool = False
     notes: str | None = Field(default=None, max_length=5000)
+    isrc: str | None = Field(default=None, pattern=r"^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$")
 
 class SongUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
