@@ -82,6 +82,16 @@ TRROY2600001,2026-09-01,100,2.000000,EUR
     )
     assert imported.status_code == 201, imported.text
 
+    # Split shares are percentages of the artist share after platform commission.
+    split_a = client.post(f"/api/v1/songs/{_song_id}/royalty-splits", headers=headers, json={"beneficiary_name": "Producer One", "role": "producer", "share_bps": 2500})
+    assert split_a.status_code == 201, split_a.text
+    split_b = client.post(f"/api/v1/songs/{_song_id}/royalty-splits", headers=headers, json={"beneficiary_name": "Writer One", "role": "lyricist", "share_bps": 1000})
+    assert split_b.status_code == 201, split_b.text
+    overflow = client.post(f"/api/v1/songs/{_song_id}/royalty-splits", headers=headers, json={"beneficiary_name": "Over Limit", "role": "other", "share_bps": 7000})
+    assert overflow.status_code == 422
+    splits = client.get(f"/api/v1/songs/{_song_id}/royalty-splits", headers=headers)
+    assert sum(row["share_bps"] for row in splits.json()) == 3500
+
     reports = client.get("/api/v1/analytics/reports", headers=headers)
     assert reports.status_code == 200
     report_id = reports.json()[0]["id"]
@@ -97,10 +107,20 @@ TRROY2600001,2026-09-01,100,2.000000,EUR
     assert totals["EUR"]["gross_revenue"] == "2.000000"
     assert totals["EUR"]["commission_amount"] == "0.300000"
     assert totals["EUR"]["artist_share_amount"] == "1.700000"
+    usd_item = next(item for item in result["items"] if item["currency"] == "USD")
+    assert usd_item["splits"][0]["amount"] == "2.125000"
+    assert usd_item["splits"][1]["amount"] == "0.850000"
+    assert usd_item["catalog_owner_amount"] == "5.525000"
+    # A later agreement change must not rewrite an existing calculation snapshot.
+    removed = client.delete(f"/api/v1/songs/{_song_id}/royalty-splits/{split_a.json()['id']}", headers=headers)
+    assert removed.status_code == 204
 
     repeated = client.post(f"/api/v1/analytics/reports/{report_id}/calculate-royalties", headers=headers)
     assert repeated.status_code == 200
     assert repeated.json()["id"] == result["id"]
+    repeated_usd = next(item for item in repeated.json()["items"] if item["currency"] == "USD")
+    assert repeated_usd["splits"][0]["beneficiary_name"] == "Producer One"
+    assert repeated_usd["catalog_owner_amount"] == "5.525000"
     history = client.get("/api/v1/analytics/royalties", headers=headers)
     assert history.status_code == 200
     assert len(history.json()) == 1
