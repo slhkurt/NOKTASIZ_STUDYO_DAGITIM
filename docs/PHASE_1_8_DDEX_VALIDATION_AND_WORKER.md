@@ -24,7 +24,7 @@ Place the downloaded message XSD and its imported AVS XSD files in the local fol
 `ddex-schemas/ern432/`
 
 Set:
-`DDEX_ERN_SCHEMA_VERSION=4.3.2`
+`DDEX_ERN_SCHEMA_VERSION=4.3.2` and `DDEX_ERN_AVS_VERSION=6`
 `DDEX_ERN_XSD_PATH=/app/ddex-schemas/ern432/release-notification.xsd`
 
 The folder is mounted read-only into the API and worker containers. The schema files are intentionally excluded from Git; they are not bundled in this repository. Do not download a schema into production from a remote URL at runtime.
