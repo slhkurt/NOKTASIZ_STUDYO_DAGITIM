@@ -29,9 +29,9 @@ from app.models.email_action_token import EmailActionToken
 from app.models.catalog_identifier import CatalogIdentifier
 from app.models.distribution_job import DistributionJob
 
-__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog", "SmartLink", "SmartLinkDestination", "SmartLinkClick", "RoyaltyCalculation", "RoyaltyCalculationItem", "EmailActionToken", "CatalogIdentifier", "DistributionJob", "SongRightsHistory", "SongRoyaltySplit", "RoyaltyCalculationSplit"]
+__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog", "SmartLink", "SmartLinkDestination", "SmartLinkClick", "RoyaltyCalculation", "RoyaltyCalculationItem", "EmailActionToken", "CatalogIdentifier", "DistributionJob", "SongRightsHistory", "SongRoyaltySplit", "RoyaltyCalculationSplit", "RoyaltySplitInvitation"]
 
 from app.models.song_rights_history import SongRightsHistory
 
 from app.models.song_royalty_split import SongRoyaltySplit
-from app.models.royalty_calculation_split import RoyaltyCalculationSplit
+from app.models.royalty_calculation_split import RoyaltyCalculationSplit\nfrom app.models.royalty_split_invitation import RoyaltySplitInvitation
