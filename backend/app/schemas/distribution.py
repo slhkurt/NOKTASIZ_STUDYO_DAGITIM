@@ -10,12 +10,13 @@ class DistributionRequestCreate(BaseModel):
 class DistributionItemResponse(BaseModel):
     id: int
     platform_id: int
+    platform_code: str
+    platform_name: str
     status: str
     message: str
     external_release_id: str | None
     platform_url: str | None
     created_at: datetime
-    model_config = ConfigDict(from_attributes=True)
 
 class DistributionRequestResponse(BaseModel):
     id: int
@@ -28,4 +29,3 @@ class DistributionRequestResponse(BaseModel):
     idempotency_key: str
     created_at: datetime
     items: list[DistributionItemResponse]
-    model_config = ConfigDict(from_attributes=True)
