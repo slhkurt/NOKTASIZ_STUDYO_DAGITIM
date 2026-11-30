@@ -20,7 +20,7 @@ export async function logout(){try{await api.post("/auth/logout");}finally{setAc
 export async function listArtists(){const {data}=await api.get("/artists");return data;}
 export async function createArtist(payload){const {data}=await api.post("/artists",payload);return data;}
 export async function listSongs(){const {data}=await api.get("/songs");return data;}
-export async function createSong(payload){const {data}=await api.post("/songs",payload);return data;}
+export async function createSong(payload){const {data}=await api.post("/songs",payload);return data;}\nexport async function updateSong(songId,payload){const {data}=await api.patch(`/songs/${songId}`,payload);return data;}\nexport async function acceptSongRights(songId,payload){const {data}=await api.post(`/songs/${songId}/rights`,payload);return data;}\nexport async function getSongRights(songId){const {data}=await api.get(`/songs/${songId}/rights`);return data;}\nexport async function validateSongMetadata(songId){const {data}=await api.get(`/songs/${songId}/metadata/validate`);return data;}
 export async function listSongAssets(songId){const {data}=await api.get(`/uploads/songs/${songId}/assets`);return data;}
 export async function uploadSongAsset(kind,songId,file,onProgress){
  const form=new FormData();form.append("song_id",String(songId));form.append("file",file);
