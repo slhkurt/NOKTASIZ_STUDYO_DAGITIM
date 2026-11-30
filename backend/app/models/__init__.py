@@ -25,5 +25,6 @@ from app.models.smart_link_destination import SmartLinkDestination
 from app.models.smart_link_click import SmartLinkClick
 from app.models.royalty_calculation import RoyaltyCalculation
 from app.models.royalty_calculation_item import RoyaltyCalculationItem
+from app.models.email_action_token import EmailActionToken
 
-__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog", "SmartLink", "SmartLinkDestination", "SmartLinkClick", "RoyaltyCalculation", "RoyaltyCalculationItem"]
+__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog", "SmartLink", "SmartLinkDestination", "SmartLinkClick", "RoyaltyCalculation", "RoyaltyCalculationItem", "EmailActionToken"]
