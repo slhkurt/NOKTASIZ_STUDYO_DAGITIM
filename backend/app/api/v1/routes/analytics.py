@@ -1,11 +1,14 @@
+import csv
 import hashlib
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from itertools import islice
+from io import StringIO
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -513,6 +516,37 @@ def list_royalty_calculations(db: Session = Depends(get_db), user: User = Depend
         .order_by(RoyaltyCalculation.created_at.desc())
     ).all()
     return [_serialize_royalty_calculation(db, calculation) for calculation in calculations]
+
+
+@router.get("/royalties/{calculation_id}/statement.csv")
+def export_royalty_statement(calculation_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Download an owner-scoped CSV statement for an estimated royalty calculation."""
+    calculation = db.scalar(select(RoyaltyCalculation).where(RoyaltyCalculation.id == calculation_id, RoyaltyCalculation.user_id == user.id))
+    if not calculation:
+        raise HTTPException(status_code=404, detail="Hakediş hesaplaması bulunamadı.")
+    report = db.get(RevenueReport, calculation.report_id)
+    platform = db.get(Platform, report.platform_id) if report else None
+    if not report or not platform or report.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Gelir raporu bulunamadı.")
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Rapor türü", "Platform", "Dönem başlangıcı", "Dönem bitişi", "Şarkı", "ISRC", "Tarih", "Dinlenme", "Brüt gelir", "Komisyon", "Sanatçı payı", "Alıcı", "Rol", "Pay (%)", "Tahmini tutar", "Para birimi"])
+    writer.writerow(["TAHMİNİ - ÖDEME BELGESİ DEĞİLDİR", platform.name, report.period_start.isoformat(), report.period_end.isoformat(), "", "", "", "", "", "", "", "", "", "", "", ""])
+    items = db.execute(select(RoyaltyCalculationItem, Song).join(Song, RoyaltyCalculationItem.song_id == Song.id).where(RoyaltyCalculationItem.calculation_id == calculation.id).order_by(RoyaltyCalculationItem.metric_date, RoyaltyCalculationItem.id)).all()
+    for item, song in items:
+        splits = db.scalars(select(RoyaltyCalculationSplit).where(RoyaltyCalculationSplit.calculation_item_id == item.id).order_by(RoyaltyCalculationSplit.id)).all()
+        allocated = Decimal("0.000000")
+        common = [platform.name, report.period_start.isoformat(), report.period_end.isoformat(), song.title, song.isrc or "", item.metric_date.isoformat(), item.streams, str(item.gross_revenue), str(item.commission_amount), str(item.artist_share_amount)]
+        for split in splits:
+            allocated += Decimal(split.amount)
+            name = split.beneficiary_name
+            if name[:1] in ("=", "+", "-", "@"):
+                name = "'" + name
+            writer.writerow(["TAHMİNİ", *common, name, split.role, f"{split.share_bps / 100:.2f}", str(split.amount), split.currency])
+        owner_amount = max(Decimal("0.000000"), Decimal(item.artist_share_amount) - allocated).quantize(Decimal("0.000001"))
+        writer.writerow(["TAHMİNİ", *common, "Katalog sahibi bakiyesi", "catalog_owner", "", str(owner_amount), item.currency])
+    filename = f"noktasiz-royalty-statement-{calculation.id}.csv"
+    return StreamingResponse(iter([output.getvalue()]), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 @router.get("/royalties/{calculation_id}", response_model=RoyaltyCalculationResponse)
