@@ -13,7 +13,8 @@ from app.models.song import Song
 from app.models.song_contributor import SongContributor
 from app.models.song_rights import SongRights
 from app.models.song_rights_history import SongRightsHistory
-from app.models.song_royalty_split import SongRoyaltySplit\nfrom app.models.royalty_split_invitation import RoyaltySplitInvitation
+from app.models.song_royalty_split import SongRoyaltySplit
+from app.models.royalty_split_invitation import RoyaltySplitInvitation
 from app.models.song_asset import SongAsset
 from app.models.user import User
 from app.schemas.royalty_split import SongRoyaltySplitCreate
