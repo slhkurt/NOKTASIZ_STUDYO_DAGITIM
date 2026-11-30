@@ -9,13 +9,14 @@ import logging
 import time
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from app.core.config import settings
 from app.database.session import SessionLocal
 from app.models.album import Album
 from app.models.artist import Artist
 from app.models.distribution_event import DistributionEvent
 from app.models.distribution_job import DistributionJob
+from app.models.distribution_item import DistributionItem
 from app.models.distribution_request import DistributionRequest
 from app.models.song_asset import SongAsset
 from app.models.song import Song
@@ -30,9 +31,13 @@ logger = logging.getLogger("noktasiz.distribution_preflight")
 def process_one_job() -> bool:
     """Atomically claim and process one queued preflight job."""
     with SessionLocal() as db:
+        stale_before = datetime.now(timezone.utc).replace(tzinfo=None) - __import__("datetime").timedelta(minutes=10)
         job = db.scalar(
             select(DistributionJob)
-            .where(DistributionJob.status == "queued_for_preflight")
+            .where(or_(
+                DistributionJob.status == "queued_for_preflight",
+                and_(DistributionJob.status == "processing", DistributionJob.updated_at < stale_before),
+            ))
             .order_by(DistributionJob.created_at.asc(), DistributionJob.id.asc())
             .with_for_update(skip_locked=True)
             .limit(1)
@@ -101,6 +106,10 @@ def _finish(db, job, status: str, message: str, details: dict, error: str | None
     job.status = status
     job.last_error = error
     job.updated_at = datetime.now(timezone.utc)
+    item = db.get(DistributionItem, job.item_id)
+    if item is not None:
+        item.status = status
+        item.message = message[:500]
     db.add(DistributionEvent(
         request_id=job.request_id,
         item_id=job.item_id,
