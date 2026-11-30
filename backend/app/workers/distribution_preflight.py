@@ -44,6 +44,9 @@ def process_one_job() -> bool:
         )
         if job is None:
             return False
+        if job.attempt_count >= job.max_attempts:
+            _finish(db, job, "worker_error", "İş azami deneme sayısına ulaştı; manuel inceleme gerekiyor.", {"external_delivery": False})
+            return True
         job.status = "processing"
         job.attempt_count += 1
         job.last_error = None
