@@ -1,12 +1,13 @@
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database.session import Base
 
 class SongRights(Base):
     __tablename__ = "song_rights"
+    __table_args__ = (UniqueConstraint("song_id", name="uq_song_rights_song_id"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    song_id: Mapped[int] = mapped_column(ForeignKey("songs.id", ondelete="CASCADE"), unique=True, nullable=False)
+    song_id: Mapped[int] = mapped_column(ForeignKey("songs.id", ondelete="CASCADE"), nullable=False)
     owner_confirmation: Mapped[bool] = mapped_column(Boolean, nullable=False)
     distribution_permission: Mapped[bool] = mapped_column(Boolean, nullable=False)
     samples_cleared: Mapped[bool] = mapped_column(Boolean, nullable=False)
