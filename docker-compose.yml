@@ -20,7 +20,9 @@ services:
     ports: ["8000:8000"]
     depends_on:
       db: {condition: service_healthy}
-    volumes: [./backend:/app]
+    volumes:
+      - ./backend:/app
+      - ./ddex-schemas:/app/ddex-schemas:ro
   distribution-worker:
     build: ./backend
     command: ["python", "-m", "app.workers.distribution_preflight"]
