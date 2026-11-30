@@ -26,7 +26,7 @@ def _add(parent: ET.Element, name: str, value: object | None) -> ET.Element | No
 
 
 def build_ern_draft(*, song, artist, album=None, audio=None, cover=None,
-                    message_id: str | None = None, avs_version_id: str = "6", contributors=()) -> bytes:
+                    message_id: str | None = None, avs_version_id: str = "11", contributors=()) -> bytes:
     """Build an internal ERN 4.3.2 namespace draft; profile conformance is not implied."""
     root = ET.Element(_tag("NewReleaseMessage"), {
         "MessageSchemaVersionId": "ern/432",
