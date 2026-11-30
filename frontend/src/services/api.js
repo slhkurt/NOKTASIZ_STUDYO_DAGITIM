@@ -24,7 +24,7 @@ export async function createSong(payload){const {data}=await api.post("/songs",p
 export async function updateSong(songId,payload){const {data}=await api.patch(`/songs/${songId}`,payload);return data;}
 export async function acceptSongRights(songId,payload){const {data}=await api.post(`/songs/${songId}/rights`,payload);return data;}
 export async function getSongRights(songId){const {data}=await api.get(`/songs/${songId}/rights`);return data;}
-export async function validateSongMetadata(songId){const {data}=await api.get(`/songs/${songId}/metadata/validate`);return data;}
+export async function validateSongMetadata(songId){const {data}=await api.get(`/songs/${songId}/metadata/validate`);return data;}\nexport async function listPlatforms(){const {data}=await api.get("/distribution/platforms");return data;}\nexport async function createDistributionRequest(payload){const {data}=await api.post("/distribution/requests",payload);return data;}\nexport async function listDistributionRequests(){const {data}=await api.get("/distribution/requests");return data;}\nexport async function cancelDistributionRequest(requestId){const {data}=await api.post(`/distribution/requests/${requestId}/cancel`);return data;}
 export async function listSongAssets(songId){const {data}=await api.get(`/uploads/songs/${songId}/assets`);return data;}
 export async function uploadSongAsset(kind,songId,file,onProgress){
  const form=new FormData();form.append("song_id",String(songId));form.append("file",file);
