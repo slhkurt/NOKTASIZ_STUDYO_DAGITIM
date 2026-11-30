@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2 } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createDistributionRequest, createSong, getSongRights, listArtists, listDistributionRequests, listPlatforms, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, setAccessToken, updateSong, uploadSongAsset, validateSongMetadata } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createDistributionRequest, createSong, getAnalyticsOverview, getSongRights, listArtists, listDistributionRequests, listPlatforms, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, setAccessToken, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -38,7 +38,7 @@ function Studio({user,onLogout}){
  const [metadata,setMetadata]=useState({title:"",alternate_title:"",genre:"",subgenre:"",language:"tr",release_date:"",composer:"",lyricist:"",producer:"",label:"",copyright_owner:"",phonogram_copyright:"",copyright_notice:"",version:"",lyrics:"",explicit:false});
  const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
  const [validation,setValidation]=useState(null);
- const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]);
+ const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]);\n const [reportFile,setReportFile]=useState(null),[reportPlatform,setReportPlatform]=useState("spotify"),[analyticsOverview,setAnalyticsOverview]=useState(null),[importJob,setImportJob]=useState(null);
  const [audio,setAudio]=useState(null),[cover,setCover]=useState(null),[audioProgress,setAudioProgress]=useState(0),[coverProgress,setCoverProgress]=useState(0);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
  async function load(){
@@ -47,7 +47,7 @@ function Studio({user,onLogout}){
    setSelectedArtist(current=>current||String(a[0]?.id||""));
    setSelectedSong(current=>current||String(s[0]?.id||""));
  }
- useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));listDistributionRequests().then(setDistributionRequests).catch(()=>{});},[]);
+ useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));listDistributionRequests().then(setDistributionRequests).catch(()=>{});getAnalyticsOverview().then(setAnalyticsOverview).catch(()=>{});},[]);
  useEffect(()=>{
   if(!selectedSong){setAssets([]);setValidation(null);return;}
   listSongAssets(selectedSong).then(setAssets).catch(()=>setAssets([]));
@@ -83,6 +83,12 @@ function Studio({user,onLogout}){
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
 
+
+ async function importReport(){
+  if(!reportFile)return;setBusy(true);setError("");setNotice("");
+  try{const job=await uploadAnalyticsReport(reportPlatform,reportFile);setImportJob(job);setReportFile(null);setAnalyticsOverview(await getAnalyticsOverview());setNotice("Rapor içe aktarma işlemi tamamlandı. Satır sonuçlarını kontrol et.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
  async function submitDistribution(){
   if(!selected||!selectedPlatforms.length)return;setBusy(true);setError("");setNotice("");
   try{await createDistributionRequest({artist_id:selected.artist_id,song_id:selected.id,platform_codes:selectedPlatforms,idempotency_key:crypto.randomUUID()});setDistributionRequests(await listDistributionRequests());setNotice("Talebin NOKTASIZ iç inceleme kuyruğuna alındı. Henüz harici müzik platformlarına teslim edilmedi.");}
@@ -170,6 +176,23 @@ function Studio({user,onLogout}){
    <button className="primary-button" disabled={busy||!selected||selectedPlatforms.length===0} onClick={submitDistribution}>İç inceleme talebi oluştur</button>
    <div className="request-list"><strong>Dağıtım taleplerim</strong>{distributionRequests.length===0?<p className="helper">Henüz dağıtım talebin yok.</p>:distributionRequests.map(request=><article className="request-row" key={request.id}><div><b>Talep #{request.id}</b><small>{request.items.map(item=>item.platform_name).join(" · ")}</small><span>{request.status==="pending_review"?"NOKTASIZ iç incelemesinde":request.status==="cancelled"?"İptal edildi":request.status}</span></div>{request.status==="pending_review"&&<button className="text-button" type="button" disabled={busy} onClick={()=>cancelDistribution(request.id)}>İptal et</button>}</article>)}</div>
    <p className="distribution-disclaimer">Gerçek dağıtım ortağı ve yetkili teslim entegrasyonu henüz bağlı değil. Bu nedenle yayın bağlantısı, platform onayı veya gerçek teslimat durumu üretilmez.</p>
+  </section>
+
+  <section className="panel analytics-panel">
+   <div className="panel-heading"><div><span className="step">05</span><h2>Dinlenme ve gelir raporları</h2></div><Activity/></div>
+   <p className="muted distribution-note">Dağıtım ortağından aldığın CSV veya XLSX raporunu içe aktar. Şarkılar ISRC koduyla eşleştirilir.</p>
+   <div className="report-upload">
+    <label>Platform<select value={reportPlatform} onChange={e=>setReportPlatform(e.target.value)}>{platforms.map(p=><option key={p.code} value={p.code}>{p.name}</option>)}</select></label>
+    <label className="file-picker">Rapor dosyası seç<input type="file" accept=".csv,.xlsx" onChange={e=>setReportFile(e.target.files?.[0]||null)}/></label>
+    {reportFile&&<span className="report-filename">{reportFile.name}</span>}
+    <button className="primary-button" disabled={busy||!reportFile} onClick={importReport}>Raporu içe aktar</button>
+   </div>
+   {importJob&&<div className="import-result"><strong>İçe aktarma #{importJob.id} · {importJob.status}</strong><span>{importJob.rows_imported}/{importJob.rows_total} satır aktarıldı</span>{importJob.errors?.length>0&&<small>{importJob.errors.length} satırda eşleşme veya veri hatası var.</small>}</div>}
+   <div className="analytics-summary">
+    <div><strong>Platform bazlı dinlenmeler</strong>{analyticsOverview?.streams_by_platform?.length?analyticsOverview.streams_by_platform.map(row=><p key={row.platform}><span>{row.platform}</span><b>{Number(row.streams).toLocaleString("tr-TR")}</b></p>):<small>Henüz içe aktarılmış dinlenme raporu yok.</small>}</div>
+    <div><strong>Raporlanan brüt gelir</strong>{analyticsOverview?.gross_revenue_by_platform_currency?.length?analyticsOverview.gross_revenue_by_platform_currency.map((row,i)=><p key={row.platform+row.currency+i}><span>{row.platform} · {row.currency}</span><b>{row.gross_revenue}</b></p>):<small>Henüz içe aktarılmış gelir raporu yok.</small>}</div>
+   </div>
+   <p className="distribution-disclaimer">{analyticsOverview?.revenue_note||"Gelir tutarları kaynak raporun para biriminde gösterilir; tahmini dinlenme başı gelir hesaplanmaz."}</p>
   </section>
   <div className="trust-note"><ShieldCheck size={17}/><span>Dosyalar özel depolamada saklanır. Yüklenen dosyalar yalnızca yetkili hesabın tarafından erişilebilir. Bu aşama müzik platformlarına dağıtım yapmaz.</span></div>
   <footer>NOKTASIZ STÜDYO · Ücretsiz sanatçı hesabı · v0.4.0</footer>
