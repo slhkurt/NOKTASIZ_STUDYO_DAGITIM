@@ -6,6 +6,7 @@ from app.api.deps import get_current_user
 from app.core.config import settings
 from app.database.session import get_db
 from app.models.album import Album
+from app.models.catalog_identifier import CatalogIdentifier
 from app.models.artist import Artist
 from app.models.metadata_version import MetadataVersion
 from app.models.song import Song
@@ -52,6 +53,8 @@ def create_song(payload: SongCreate, db: Session = Depends(get_db), user: User =
     song = Song(**payload.model_dump())
     db.add(song)
     db.flush()
+    if song.isrc:
+        db.add(CatalogIdentifier(identifier_type="ISRC", value=song.isrc, song_id=song.id, source="existing_catalog", verification_status="provided_unverified", assigned_by=user.id))
     add_metadata_version(db, song, user)
     db.commit()
     db.refresh(song)

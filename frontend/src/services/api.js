@@ -97,3 +97,9 @@ export async function listSmartLinks(){const {data}=await api.get("/smart-links"
 export async function getPublicSmartLink(slug){const {data}=await api.get(`/smart-links/public/${slug}`);return data;}
 
 export async function getDDEXErnDraft(requestId){const response=await api.get(`/distribution/requests/${requestId}/ddex-ern`,{responseType:"blob"});return response.data;}
+
+export async function registerSongIsrc(songId,payload){const {data}=await api.post(`/identifiers/songs/${songId}/isrc`,payload);return data;}
+export async function registerAlbumUpc(albumId,payload){const {data}=await api.post(`/identifiers/albums/${albumId}/upc`,payload);return data;}
+export async function listSongIdentifiers(songId){const {data}=await api.get(`/identifiers/songs/${songId}`);return data;}
+export async function listAlbumIdentifiers(albumId){const {data}=await api.get(`/identifiers/albums/${albumId}`);return data;}
+export async function listDistributionJobs(requestId){const {data}=await api.get(`/distribution/requests/${requestId}/jobs`);return data;}
