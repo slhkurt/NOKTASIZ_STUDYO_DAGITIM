@@ -274,7 +274,7 @@ function Studio({user,onLogout}){
    <div className="import-history"><strong>Son rapor aktarımları</strong>{importJobs.length===0?<small>Henüz rapor aktarımı yok.</small>:importJobs.slice(0,5).map(job=><div key={job.id}><span>#{job.id} · {job.file_name}</span><b>{job.rows_imported}/{job.rows_total} · {job.status}</b></div>)}</div>
   </section>
   <div className="trust-note"><ShieldCheck size={17}/><span>Dosyalar özel depolamada saklanır. Yüklenen dosyalar yalnızca yetkili hesabın tarafından erişilebilir. Bu aşama müzik platformlarına dağıtım yapmaz.</span></div>
-  <footer>NOKTASIZ STÜDYO · Ücretsiz sanatçı hesabı · v0.7.0</footer>
+  <footer>NOKTASIZ STÜDYO · Ücretsiz sanatçı hesabı · v1.1.0</footer>
  </div>;
 }
 
