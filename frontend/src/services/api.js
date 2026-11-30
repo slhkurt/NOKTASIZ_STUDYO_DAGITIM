@@ -64,6 +64,9 @@ export async function uploadAnalyticsReport(platformCode,file){
 export async function getAnalyticsOverview(){
  const {data}=await api.get("/analytics/overview");return data;
 }
+export async function listAnalyticsImports(){
+ const {data}=await api.get("/analytics/imports");return data;
+}
 
 export async function listArtistProfiles(){const {data}=await api.get("/profiles");return data;}
 export async function createArtistProfile(payload){const {data}=await api.post("/profiles",payload);return data;}

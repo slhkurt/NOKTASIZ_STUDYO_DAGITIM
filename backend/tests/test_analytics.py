@@ -34,9 +34,19 @@ def test_csv_report_import_and_analytics_aggregation():
     assert revenue["gross_revenue"] == "1.734500"
     duplicate = client.post("/api/v1/analytics/imports", headers=headers, data={"platform_code": "spotify"}, files={"file": ("spotify-report.csv", csv_data, "text/csv")})
     assert duplicate.status_code == 409
+    overlapping_csv = (
+        "ISRC,date,streams,gross_revenue,currency\n"
+        "TRABC2600001,2026-10-01,10,0.100000,USD\n"
+    ).encode()
+    overlapping = client.post("/api/v1/analytics/imports", headers=headers, data={"platform_code": "spotify"}, files={"file": ("overlap.csv", overlapping_csv, "text/csv")})
+    assert overlapping.status_code == 409
+    invalid_range = client.get("/api/v1/analytics/overview?start_date=2026-11-01&end_date=2026-10-01", headers=headers)
+    assert invalid_range.status_code == 422
     detail = client.get(f"/api/v1/analytics/songs/{song_id}", headers=headers)
     assert detail.status_code == 200
     assert len(detail.json()["daily_streams"]) == 1
+    invalid_song_range = client.get(f"/api/v1/analytics/songs/{song_id}?start_date=2026-11-01&end_date=2026-10-01", headers=headers)
+    assert invalid_song_range.status_code == 422
     dashboard = client.get("/api/v1/dashboard/overview", headers=headers)
     assert dashboard.status_code == 200
     assert dashboard.json()["streaming"]["total_streams"] == 150
