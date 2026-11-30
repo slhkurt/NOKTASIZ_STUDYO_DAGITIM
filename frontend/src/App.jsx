@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2 } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createDistributionRequest, createSong, getAnalyticsOverview, getSongRights, listArtists, listDistributionRequests, listPlatforms, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, setAccessToken, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSong, getAnalyticsOverview, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSongAssets, login, logout, refreshSession, registerAccount, requestArtistVerification, setAccessToken, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -39,7 +39,7 @@ function Studio({user,onLogout}){
  const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
  const [validation,setValidation]=useState(null);
  const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]);
- const [reportFile,setReportFile]=useState(null),[reportPlatform,setReportPlatform]=useState("spotify"),[analyticsOverview,setAnalyticsOverview]=useState(null),[importJob,setImportJob]=useState(null);
+ const [reportFile,setReportFile]=useState(null),[reportPlatform,setReportPlatform]=useState("spotify"),[analyticsOverview,setAnalyticsOverview]=useState(null),[importJob,setImportJob]=useState(null);\n const [artistProfiles,setArtistProfiles]=useState([]),[profilePlatform,setProfilePlatform]=useState("spotify"),[profileUrl,setProfileUrl]=useState("");
  const [audio,setAudio]=useState(null),[cover,setCover]=useState(null),[audioProgress,setAudioProgress]=useState(0),[coverProgress,setCoverProgress]=useState(0);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
  async function load(){
@@ -48,7 +48,7 @@ function Studio({user,onLogout}){
    setSelectedArtist(current=>current||String(a[0]?.id||""));
    setSelectedSong(current=>current||String(s[0]?.id||""));
  }
- useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));listDistributionRequests().then(setDistributionRequests).catch(()=>{});getAnalyticsOverview().then(setAnalyticsOverview).catch(()=>{});},[]);
+ useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));listDistributionRequests().then(setDistributionRequests).catch(()=>{});getAnalyticsOverview().then(setAnalyticsOverview).catch(()=>{});listArtistProfiles().then(setArtistProfiles).catch(()=>{});},[]);
  useEffect(()=>{
   if(!selectedSong){setAssets([]);setValidation(null);return;}
   listSongAssets(selectedSong).then(setAssets).catch(()=>setAssets([]));
@@ -85,6 +85,17 @@ function Studio({user,onLogout}){
  }
 
 
+
+ async function addArtistProfile(e){
+  e.preventDefault();if(!selectedArtist)return;setBusy(true);setError("");setNotice("");
+  try{await createArtistProfile({artist_id:Number(selectedArtist),platform_code:profilePlatform,profile_url:profileUrl});setProfileUrl("");setArtistProfiles(await listArtistProfiles());setNotice("Sanatçı platform profili kaydedildi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function verifyArtistProfile(profileId){
+  setBusy(true);setError("");setNotice("");
+  try{const result=await requestArtistVerification(profileId);setArtistProfiles(await listArtistProfiles());setNotice(result.message);}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
  async function importReport(){
   if(!reportFile)return;setBusy(true);setError("");setNotice("");
   try{const job=await uploadAnalyticsReport(reportPlatform,reportFile);setImportJob(job);setReportFile(null);setAnalyticsOverview(await getAnalyticsOverview());setNotice("Rapor içe aktarma işlemi tamamlandı. Satır sonuçlarını kontrol et.");}
@@ -179,6 +190,18 @@ function Studio({user,onLogout}){
    <p className="distribution-disclaimer">Gerçek dağıtım ortağı ve yetkili teslim entegrasyonu henüz bağlı değil. Bu nedenle yayın bağlantısı, platform onayı veya gerçek teslimat durumu üretilmez.</p>
   </section>
 
+
+  <section className="panel profile-panel">
+   <div className="panel-heading"><div><span className="step">06</span><h2>Sanatçı platform profilleri</h2></div><Music2/></div>
+   <p className="muted distribution-note">Resmi sanatçı profil bağlantılarını tek yerde sakla. Doğrulama işlemleri ilgili platformun kendi resmi sürecinde tamamlanır.</p>
+   <form className="profile-form" onSubmit={addArtistProfile}>
+    <label>Platform<select value={profilePlatform} onChange={e=>setProfilePlatform(e.target.value)}>{platforms.map(p=><option key={p.code} value={p.code}>{p.name}</option>)}</select></label>
+    <label>Sanatçı profil bağlantısı<input type="url" required value={profileUrl} onChange={e=>setProfileUrl(e.target.value)} placeholder="https://…"/></label>
+    <button className="primary-button" disabled={busy||!selectedArtist||!profileUrl}>Profil bağlantısını kaydet</button>
+   </form>
+   <div className="profile-list">{artistProfiles.filter(p=>String(p.artist_id)===String(selectedArtist)).length===0?<p className="helper">Bu sanatçı için henüz platform profili eklenmedi.</p>:artistProfiles.filter(p=>String(p.artist_id)===String(selectedArtist)).map(profile=><article className="profile-row" key={profile.id}><div><strong>{profile.platform_name}</strong><a href={profile.profile_url} target="_blank" rel="noreferrer">{profile.profile_url}</a><small>Durum: {profile.verification_status}</small></div>{profile.verification_status!=="manual_pending"&&<button className="text-button" type="button" disabled={busy} onClick={()=>verifyArtistProfile(profile.id)}>Doğrulama sürecini takip et</button>}</article>)}</div>
+   <p className="distribution-disclaimer">Bu ekran profil bağlantılarını ve manuel doğrulama takibini yönetir; Spotify for Artists, Apple Music for Artists veya diğer platformlara otomatik doğrulama başvurusu göndermez.</p>
+  </section>
   <section className="panel analytics-panel">
    <div className="panel-heading"><div><span className="step">05</span><h2>Dinlenme ve gelir raporları</h2></div><Activity/></div>
    <p className="muted distribution-note">Dağıtım ortağından aldığın CSV veya XLSX raporunu içe aktar. Şarkılar ISRC koduyla eşleştirilir.</p>
