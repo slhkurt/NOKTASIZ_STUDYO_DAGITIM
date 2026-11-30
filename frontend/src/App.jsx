@@ -125,6 +125,11 @@ function Studio({user,onLogout}){
   try{const job=await uploadAnalyticsReport(reportPlatform,reportFile);setImportJob(job);setReportFile(null);setAnalyticsOverview(await getAnalyticsOverview());setImportJobs(await listAnalyticsImports());setNotice("Rapor içe aktarma işlemi tamamlandı. Satır sonuçlarını kontrol et.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
+ async function calculateRoyalties(reportId){
+  setBusy(true);setError("");setNotice("");
+  try{const result=await calculateReportRoyalties(reportId);setRoyaltyCalculations(await listRoyaltyCalculations());setRevenueReports(await listRevenueReports());setNotice("Komisyon ve sanatçı payı tahmini kaydedildi. Bu kayıt ödeme talimatı veya kesinleşmiş hakediş değildir.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
  async function submitDistribution(){
   if(!selected||!selectedPlatforms.length)return;setBusy(true);setError("");setNotice("");
   try{await createDistributionRequest({artist_id:selected.artist_id,song_id:selected.id,platform_codes:selectedPlatforms,idempotency_key:crypto.randomUUID()});setDistributionRequests(await listDistributionRequests());setNotice("Talebin NOKTASIZ iç inceleme kuyruğuna alındı. Henüz harici müzik platformlarına teslim edilmedi.");}
@@ -260,6 +265,12 @@ function Studio({user,onLogout}){
     <div><strong>Raporlanan brüt gelir</strong>{analyticsOverview?.gross_revenue_by_platform_currency?.length?analyticsOverview.gross_revenue_by_platform_currency.map((row,i)=><p key={row.platform+row.currency+i}><span>{row.platform} · {row.currency}</span><b>{row.gross_revenue}</b></p>):<small>Henüz içe aktarılmış gelir raporu yok.</small>}</div>
    </div>
    <p className="distribution-disclaimer">{analyticsOverview?.revenue_note||"Gelir tutarları kaynak raporun para biriminde gösterilir; tahmini dinlenme başı gelir hesaplanmaz."}</p>
+   <div className="royalty-ledger">
+    <div className="ledger-heading"><strong>Komisyon ve sanatçı payı</strong><span>Geliştirme varsayılanı: %15</span></div>
+    {revenueReports.length===0?<small>Hesaplama için önce bir gelir raporu içe aktar.</small>:revenueReports.map(report=><div className="royalty-report" key={report.id}><div><b>{report.platform_name} · Rapor #{report.id}</b><small>{report.period_start} – {report.period_end}</small><small>{report.royalty_status==="estimate"?"Hesaplandı":"Henüz hesaplanmadı"}</small></div>{report.royalty_calculation_id?<span className="ledger-done">Hesaplandı</span>:<button className="text-button" type="button" disabled={busy} onClick={()=>calculateRoyalties(report.id)}>Payı hesapla</button>}</div>)}
+    {royaltyCalculations.map(calc=><article className="royalty-calculation" key={calc.id}><strong>{calc.platform_name} · %{(calc.commission_rate_bps/100).toFixed(2)} komisyon</strong>{calc.totals_by_currency.map(total=><div key={total.currency}><span>{total.currency} · Brüt {total.gross_revenue}</span><span>Komisyon {total.commission_amount}</span><b>Sanatçı payı {total.artist_share_amount}</b></div>)}</article>)}
+   </div>
+   <p className="distribution-disclaimer">Komisyon oranı ROYALTY_COMMISSION_RATE_BPS ayarıyla yapılandırılır; %15 yalnızca geliştirme varsayılanıdır ve sözleşme oranı olarak kabul edilmemelidir. Sanatçı payı tahminidir; vergi, stopaj, ödeme masrafı, iade/itiraz ve diğer kesintiler dahil değildir. Banka ödemesi yapılmaz.</p>
    <div className="import-history"><strong>Son rapor aktarımları</strong>{importJobs.length===0?<small>Henüz rapor aktarımı yok.</small>:importJobs.slice(0,5).map(job=><div key={job.id}><span>#{job.id} · {job.file_name}</span><b>{job.rows_imported}/{job.rows_total} · {job.status}</b></div>)}</div>
   </section>
   <div className="trust-note"><ShieldCheck size={17}/><span>Dosyalar özel depolamada saklanır. Yüklenen dosyalar yalnızca yetkili hesabın tarafından erişilebilir. Bu aşama müzik platformlarına dağıtım yapmaz.</span></div>
