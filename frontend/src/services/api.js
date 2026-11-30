@@ -112,3 +112,7 @@ export async function createSongContributor(songId,payload){const {data}=await a
 export async function updateSongContributor(songId,contributorId,payload){const {data}=await api.patch(`/songs/${songId}/contributors/${contributorId}`,payload);return data;}
 export async function deleteSongContributor(songId,contributorId){const {data}=await api.delete(`/songs/${songId}/contributors/${contributorId}`);return data;}
 export async function getSongRightsHistory(songId){const {data}=await api.get(`/songs/${songId}/rights/history`);return data;}
+
+export async function listSongRoyaltySplits(songId){const {data}=await api.get(`/songs/${songId}/royalty-splits`);return data;}
+export async function createSongRoyaltySplit(songId,payload){const {data}=await api.post(`/songs/${songId}/royalty-splits`,payload);return data;}
+export async function deleteSongRoyaltySplit(songId,splitId){const {data}=await api.delete(`/songs/${songId}/royalty-splits/${splitId}`);return data;}
