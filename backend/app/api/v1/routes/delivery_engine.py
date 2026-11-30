@@ -6,6 +6,7 @@ from app.api.deps import get_current_user
 from app.database.session import get_db
 from app.models.artist import Artist
 from app.models.distribution_request import DistributionRequest
+from app.models.distribution_item import DistributionItem
 from app.models.platform import Platform
 from app.models.song import Song
 from app.models.song_asset import SongAsset
@@ -102,9 +103,8 @@ def get_distribution_package(request_id: int, db: Session = Depends(get_db), use
             "readiness": readiness,
         })
     platforms = db.scalars(
-        select(Platform).join_from(Platform, __import__("app.models.distribution_item", fromlist=["DistributionItem"]).DistributionItem,
-        Platform.id == __import__("app.models.distribution_item", fromlist=["DistributionItem"]).DistributionItem.platform_id)
-        .where(__import__("app.models.distribution_item", fromlist=["DistributionItem"]).DistributionItem.request_id == request.id)
+        select(Platform).join(DistributionItem, DistributionItem.platform_id == Platform.id)
+        .where(DistributionItem.request_id == request.id).order_by(Platform.id)
     ).all()
     artist = db.get(Artist, song.artist_id)
     return {
