@@ -4,7 +4,7 @@ const api = axios.create({
   timeout: 30000,
   withCredentials: true,
 });
-let accessToken = null;
+let accessToken = null;\nlet refreshPromise = null;
 export function setAccessToken(token) { accessToken = token || null; }
 api.interceptors.request.use((config) => {
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
@@ -27,3 +27,23 @@ export async function uploadSongAsset(kind,songId,file,onProgress){
  return data;
 }
 export default api;
+
+api.interceptors.response.use((response) => response, async (error) => {
+  const request = error.config;
+  const authRoute = request?.url?.includes("/auth/login") || request?.url?.includes("/auth/register") || request?.url?.includes("/auth/refresh");
+  if (error.response?.status !== 401 || !request || request._retry || authRoute) return Promise.reject(error);
+  request._retry = true;
+  try {
+    if (!refreshPromise) {
+      refreshPromise = axios.post(`${api.defaults.baseURL}/auth/refresh`, null, { withCredentials: true })
+        .then(({data}) => { setAccessToken(data.access_token); return data.access_token; })
+        .finally(() => { refreshPromise = null; });
+    }
+    const token = await refreshPromise;
+    request.headers.Authorization = `Bearer ${token}`;
+    return api(request);
+  } catch (refreshError) {
+    setAccessToken(null);
+    return Promise.reject(error);
+  }
+});
