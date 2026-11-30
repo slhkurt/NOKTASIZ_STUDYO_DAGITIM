@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
@@ -32,7 +32,7 @@ def add_metadata_version(db: Session, song: Song, user: User):
     db.add(MetadataVersion(song_id=song.id, version_number=latest + 1, snapshot=metadata_snapshot(song), changed_by=user.id))
 
 @router.get("", response_model=list[SongResponse])
-def list_songs(status_filter: str | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def list_songs(status_filter: str | None = Query(default=None, alias="status"), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if status_filter and status_filter not in ALLOWED_FILTERS:
         raise HTTPException(status_code=422, detail="Geçersiz şarkı durumu filtresi.")
     query = select(Song).join(Artist, Song.artist_id == Artist.id).where(Artist.user_id == user.id)
@@ -56,6 +56,24 @@ def create_song(payload: SongCreate, db: Session = Depends(get_db), user: User =
     db.commit()
     db.refresh(song)
     return song
+
+@router.post("/albums", response_model=AlbumResponse, status_code=status.HTTP_201_CREATED)
+def create_album(payload: AlbumCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    artist = db.scalar(select(Artist).where(Artist.id == payload.artist_id, Artist.user_id == user.id))
+    if not artist:
+        raise HTTPException(status_code=404, detail="Sanatçı profili bulunamadı.")
+    album = Album(**payload.model_dump())
+    db.add(album)
+    db.commit()
+    db.refresh(album)
+    return album
+
+@router.get("/albums", response_model=list[AlbumResponse])
+def list_albums(artist_id: int | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    query = select(Album).join(Artist).where(Artist.user_id == user.id)
+    if artist_id is not None:
+        query = query.where(Album.artist_id == artist_id)
+    return list(db.scalars(query.order_by(Album.created_at.desc())))
 
 @router.get("/{song_id}", response_model=SongResponse)
 def get_song(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
@@ -82,24 +100,6 @@ def delete_song(song_id: int, db: Session = Depends(get_db), user: User = Depend
     song = owned_song(db, song_id, user)
     db.delete(song)
     db.commit()
-
-@router.post("/albums", response_model=AlbumResponse, status_code=status.HTTP_201_CREATED)
-def create_album(payload: AlbumCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    artist = db.scalar(select(Artist).where(Artist.id == payload.artist_id, Artist.user_id == user.id))
-    if not artist:
-        raise HTTPException(status_code=404, detail="Sanatçı profili bulunamadı.")
-    album = Album(**payload.model_dump())
-    db.add(album)
-    db.commit()
-    db.refresh(album)
-    return album
-
-@router.get("/albums", response_model=list[AlbumResponse])
-def list_albums(artist_id: int | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    query = select(Album).join(Artist).where(Artist.user_id == user.id)
-    if artist_id is not None:
-        query = query.where(Album.artist_id == artist_id)
-    return list(db.scalars(query.order_by(Album.created_at.desc())))
 
 @router.post("/{song_id}/contributors", response_model=ContributorResponse, status_code=status.HTTP_201_CREATED)
 def add_contributor(song_id: int, payload: ContributorCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
