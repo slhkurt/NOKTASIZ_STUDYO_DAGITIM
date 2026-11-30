@@ -116,7 +116,7 @@ def _finish(db, job, status: str, message: str, details: dict, error: str | None
     db.add(DistributionEvent(
         request_id=job.request_id,
         item_id=job.item_id,
-        event_type="internal_preflight_" + status,
+        event_type="preflight_" + status,
         message=message[:500],
         details=details,
     ))
