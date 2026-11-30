@@ -31,5 +31,7 @@
 - Gerçek DSP teslimatı veya harici platform API erişimi sağlamaz.
 
 ## İşletim
+
+Davet durumları API ve sanatçı çalışma alanında aynı kayıt üzerinden görüntülenir; yanıt sonrası bağlantı tek kullanımlıktır.
 - Migration uygulamak için standart dağıtım adımında `alembic upgrade head` çalıştırılır.
 - Gerçek e-posta gönderimi için `SMTP_HOST`, `SMTP_FROM_EMAIL` ve ilgili SMTP kimlik bilgileri; doğru bağlantı için `PUBLIC_APP_URL` yapılandırılmalıdır.
