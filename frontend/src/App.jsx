@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2, Link2 as LinkIcon } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -87,7 +87,7 @@ function Studio({user,onLogout}){
  const [metadata,setMetadata]=useState({title:"",alternate_title:"",genre:"",subgenre:"",language:"tr",release_date:"",composer:"",lyricist:"",producer:"",label:"",copyright_owner:"",phonogram_copyright:"",copyright_notice:"",version:"",lyrics:"",explicit:false});
  const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
  const [validation,setValidation]=useState(null);
- const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]);
+ const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]),[integrationStatus,setIntegrationStatus]=useState(null);
  const [reportFile,setReportFile]=useState(null),[reportPlatform,setReportPlatform]=useState("spotify"),[analyticsOverview,setAnalyticsOverview]=useState(null),[importJob,setImportJob]=useState(null),[importJobs,setImportJobs]=useState([]),[revenueReports,setRevenueReports]=useState([]),[royaltyCalculations,setRoyaltyCalculations]=useState([]);
  const [artistProfiles,setArtistProfiles]=useState([]),[profilePlatform,setProfilePlatform]=useState("spotify"),[profileUrl,setProfileUrl]=useState("");
  const [seoPlan,setSeoPlan]=useState(null),[seoLanguage,setSeoLanguage]=useState("tr");
@@ -100,7 +100,7 @@ function Studio({user,onLogout}){
    setSelectedArtist(current=>current||String(a[0]?.id||""));
    setSelectedSong(current=>current||String(s[0]?.id||""));
  }
- useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));listDistributionRequests().then(setDistributionRequests).catch(()=>{});getAnalyticsOverview().then(setAnalyticsOverview).catch(()=>{});listAnalyticsImports().then(setImportJobs).catch(()=>{});listRevenueReports().then(setRevenueReports).catch(()=>{});listRoyaltyCalculations().then(setRoyaltyCalculations).catch(()=>{});listArtistProfiles().then(setArtistProfiles).catch(()=>{});listSmartLinks().then(setSmartLinks).catch(()=>{});},[]);
+ useEffect(()=>{load().catch(e=>setError(explain(e)));listPlatforms().then(setPlatforms).catch(e=>setError(explain(e)));getDistributionIntegrationStatus().then(setIntegrationStatus).catch(()=>{});listDistributionRequests().then(setDistributionRequests).catch(()=>{});getAnalyticsOverview().then(setAnalyticsOverview).catch(()=>{});listAnalyticsImports().then(setImportJobs).catch(()=>{});listRevenueReports().then(setRevenueReports).catch(()=>{});listRoyaltyCalculations().then(setRoyaltyCalculations).catch(()=>{});listArtistProfiles().then(setArtistProfiles).catch(()=>{});listSmartLinks().then(setSmartLinks).catch(()=>{});},[]);
  useEffect(()=>{
   if(!selectedSong){setAssets([]);setValidation(null);return;}
   listSongAssets(selectedSong).then(setAssets).catch(()=>setAssets([]));
@@ -259,6 +259,17 @@ function Studio({user,onLogout}){
    </>}
   </section>
 
+  <section className="panel integration-panel">
+   <div className="panel-heading"><div><span className="step">03</span><h2>Dağıtım ortağı bağlantı merkezi</h2></div><ShieldCheck/></div>
+   <p className="muted distribution-note">Yetkili dağıtım ortağına geçiş için teknik hazırlık ve bağlantı durumunu takip et. Gizli anahtarlar bu ekranda gösterilmez.</p>
+   {!integrationStatus?<p className="helper">Bağlantı durumu yükleniyor…</p>:<>
+    <div className="integration-status-row"><span className="status-dot pending"></span><strong>{integrationStatus.state==="awaiting_partner"?"Henüz dağıtım ortağı seçilmedi":integrationStatus.state==="configuration_incomplete"?"Partner yapılandırması eksik":"Kimlik bilgileri var · Adaptör bekleniyor"}</strong><small>{integrationStatus.sandbox?"Sandbox modu":"Canlı ortam işaretli"}</small></div>
+    <div className="integration-checks">{Object.entries(integrationStatus.configured_fields||{}).map(([key,ready])=><div key={key}><span>{key==="provider_code"?"Partner kodu":key==="api_base_url"?"API adresi":key==="api_token"?"API kimlik bilgisi":"Webhook imza anahtarı"}</span><b className={ready?"check-ready":"check-pending"}>{ready?"Yapılandırıldı":"Bekleniyor"}</b></div>)}</div>
+    <ul className="integration-next-steps">{(integrationStatus.next_steps||[]).map((step,index)=><li key={index}>{step}</li>)}</ul>
+    <p className="distribution-disclaimer">Canlı teslimat: devre dışı · Partner adaptörü: mevcut değil · Webhook işleme: devre dışı. Bu panel gerçek platform bağlantısı veya teslimat onayı anlamına gelmez.</p>
+   </>}
+  </section>
+
   <section className="panel distribution-panel">
    <div className="panel-heading"><div><span className="step">04</span><h2>Dağıtım merkezi</h2></div><Radio/></div>
    <p className="muted distribution-note">Hazır olan şarkını hedef platformlar için NOKTASIZ incelemesine gönderebilirsin. Bu işlem platformlara otomatik teslimat yapmaz.</p>
@@ -323,7 +334,7 @@ function Studio({user,onLogout}){
    <div className="import-history"><strong>Son rapor aktarımları</strong>{importJobs.length===0?<small>Henüz rapor aktarımı yok.</small>:importJobs.slice(0,5).map(job=><div key={job.id}><span>#{job.id} · {job.file_name}</span><b>{job.rows_imported}/{job.rows_total} · {job.status}</b></div>)}</div>
   </section>
   <div className="trust-note"><ShieldCheck size={17}/><span>Dosyalar özel depolamada saklanır. Yüklenen dosyalar yalnızca yetkili hesabın tarafından erişilebilir. Bu aşama müzik platformlarına dağıtım yapmaz.</span></div>
-  <footer>NOKTASIZ STÜDYO · Ücretsiz sanatçı hesabı · v1.3.0</footer>
+  <footer>NOKTASIZ STÜDYO · Ücretsiz sanatçı hesabı · v1.4.0</footer>
  </div>;
 }
 
