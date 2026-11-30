@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1.routes import analytics, artists, auth, dashboard, distribution, health, profiles, seo, smart_links, songs, system, uploads
+from app.api.v1.routes import analytics, artists, auth, dashboard, distribution, delivery_engine, health, profiles, seo, smart_links, songs, system, uploads
 
 api_router = APIRouter()
 api_router.include_router(health.router, tags=["Health"])
@@ -10,6 +10,7 @@ api_router.include_router(songs.router, prefix="/songs", tags=["Songs"])
 api_router.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 api_router.include_router(uploads.router, prefix="/uploads", tags=["Uploads"])
 api_router.include_router(distribution.router, prefix="/distribution", tags=["Distribution"])
+api_router.include_router(delivery_engine.router, prefix="/distribution", tags=["Delivery Engine"])
 api_router.include_router(analytics.router, prefix="/analytics", tags=["Analytics"])
 api_router.include_router(profiles.router, prefix="/profiles", tags=["Artist Profiles"])
 api_router.include_router(seo.router, prefix="/seo", tags=["SEO Studio"])

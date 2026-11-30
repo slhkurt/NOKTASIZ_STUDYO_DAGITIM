@@ -46,6 +46,11 @@ def test_distribution_request_is_internal_only_and_idempotent():
     })
     assert rights.status_code == 201, rights.text
 
+    readiness = client.get(f"/api/v1/distribution/songs/{song_id}/readiness", headers=headers)
+    assert readiness.status_code == 200, readiness.text
+    assert readiness.json()["ready"] is True
+    assert readiness.json()["assets"]["audio"]["sha256"]
+
     platforms = client.get("/api/v1/distribution/platforms", headers=headers)
     assert platforms.status_code == 200
     assert {p["code"] for p in platforms.json()} >= {"spotify", "apple_music", "youtube_music", "tiktok", "meta"}
@@ -53,6 +58,13 @@ def test_distribution_request_is_internal_only_and_idempotent():
     submitted = client.post("/api/v1/distribution/requests", headers=headers, json=payload)
     assert submitted.status_code == 201, submitted.text
     body = submitted.json()
+    package = client.get(f"/api/v1/distribution/requests/{body['id']}/package", headers=headers)
+    assert package.status_code == 200, package.text
+    manifest = package.json()
+    assert manifest["external_delivery"] is False
+    assert manifest["ddex"]["message_generated"] is False
+    assert manifest["ddex"]["target_standard"] == "ERN 4.3.2"
+    assert manifest["assets"]["audio"]["sha256"]
     assert body["mode"] == "internal_review"
     assert body["is_demo"] is False
     assert all(item["status"] == "pending_review" for item in body["items"])

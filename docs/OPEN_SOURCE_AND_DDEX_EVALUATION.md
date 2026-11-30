@@ -17,14 +17,15 @@ Upstream proje: https://github.com/daddykev/stardust-distro
 
 ## DDEX uyumluluğu ve lisans kapısı
 
-DDEX'in güncel ERN standardı 4.3.2'dir. DDEX, ilk kez uygulama geliştirenlerin en güncel standardı kullanmasını ve canlıya geçmeden önce DDEX Implementation Licence edinmesini açıkça belirtir.
+DDEX'in güncel ERN baseline standardı 4.3.2'dir. DDEX, ilk kez uygulama geliştirenlerin en güncel standardı kullanmasını ve canlıya geçmeden önce DDEX Implementation Licence edinmesini açıkça belirtir. DDEX'in resmî kaynaklarına göre standartlar ücretsizdir; Implementation Licence için DDEX üyeliği gerekmez.
 
 Kaynaklar:
 - https://kb.ddex.net/implementing-each-standard/electronic-release-notification-message-suite-%28ern%29/
 - https://kb.ddex.net/reference-material/standards-specifications/
+- https://kb.ddex.net/about-ddex-standards/ddex-standards/
 - https://kb.ddex.net/implementing-each-standard/best-practices-for-all-ddex-standards/guidance-on-xml-issues/locations-of-xsds/
 
-DDEX Evaluation Licence yalnızca kurum içi değerlendirme amacıyla sınırlıdır ve ticari kullanıma izin vermez. Bu nedenle Implementation Licence/uygun yazılı izin alınmadan ticari dağıtım hizmetinde ERN uygulamasını canlıya açmayacağız.
+Implementation Licence ücretsizdir; ancak lisans başvurusunun tamamlanması DDEX standardını kullanma koşuludur. Bu lisans, DSP/aggregator erişimi, ticari kabul, kimlik bilgileri veya teslimat uç noktası sağlamaz. İlgili DSP'nin teknik ve ticari onboarding süreci ayrıca tamamlanmalıdır.
 
 ## Uygulama planı
 
