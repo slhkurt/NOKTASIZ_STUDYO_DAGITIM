@@ -7,6 +7,7 @@ Bağımsız sanatçılar için ücretsiz dağıtım modeli ve gelir komisyonu ya
 - Backend: Python + FastAPI
 - Database: PostgreSQL + SQLAlchemy + Alembic
 - Media: Mutagen + Pillow + yerel geliştirme depolaması
+- Analytics import: CSV + XLSX (openpyxl), Decimal tabanlı gelir kayıtları
 
 ## Geliştirme
 ```bash
@@ -34,7 +35,14 @@ Swagger: http://localhost:8000/docs
 - GET /api/v1/distribution/platforms
 - POST /api/v1/distribution/requests
 - GET /api/v1/distribution/requests
-- GET /api/v1/distribution/requests/{request_id}/events
+- POST /api/v1/analytics/imports
+- GET /api/v1/analytics/overview
+- GET /api/v1/analytics/songs/{song_id}
+
+## Analytics rapor biçimi
+CSV/XLSX ilk sayfasında şu kolonlar beklenir: `ISRC,date,streams,gross_revenue,currency`. Rapor satırları kullanıcının kendi şarkılarına ait ISRC ile eşleştirilir. Eşleşmeyen/bozuk satırlar hata olarak raporlanır; geçerli satırlar içe aktarılabilir. Aynı platform ve kullanıcı için aynı dosyanın SHA-256 özeti ikinci kez içe aktarılamaz.
+
+Gelir alanları Decimal/Numeric olarak saklanır. Para birimleri birbirine çevrilmez ve dinlenme başına sabit gelir varsayılmaz. Analitik endpoint'leri kaynak rapordaki brüt gelirleri döndürür; bunlar net hakediş veya ödeme değildir.
 
 ## Migration ve test
 ```bash
@@ -48,10 +56,8 @@ pytest
 - 0.3: Şarkı taslak kataloğu, durum filtreleri, şarkı CRUD ve dashboard API.
 - 0.4: WAV/FLAC/MP3/M4A yükleme, SHA-256, Mutagen metadata, kare kapak doğrulama/normalize etme, sahiplik kontrollü dosya erişimi ve React yükleme ekranı.
 - 0.5: Albüm/EP, genişletilmiş müzik metadata, ISRC/UPC biçim doğrulaması, katkıcılar, telif beyanı, metadata doğrulama ve sürüm geçmişi.
-- 0.6: Platform kataloğu, adapter tabanlı dağıtım talep kuyruğu, platform bazlı iç inceleme durumu, idempotency, iptal ve olay geçmişi.
-
-## Gerçek dağıtım sınırı
-0.6 sürümündeki sağlayıcı yalnızca NOKTASIZ iç inceleme kuyruğudur. Spotify, Apple Music, YouTube Music, TikTok veya Meta'ya otomatik teslimat yapılmaz; harici release ID, yayın URL'si veya platformda yayında durumu oluşturulmaz. Gerçek dağıtım için yetkili dağıtım ortağı, sözleşme, teknik erişim ve partner adapter'ı ayrıca kurulmalıdır.
+- 0.6: Platform kataloğu, adapter tabanlı iç inceleme kuyruğu, platform bazlı durum, idempotency, iptal ve olay geçmişi.
+- 0.7: CSV/XLSX rapor içe aktarma, ISRC eşleştirme, SHA-256 mükerrer rapor kontrolü, günlük dinlenme metrikleri ve para birimi bazlı brüt gelir analitiği.
 
 ## Bilinen sınırlar
-Dosyalar yerel depolamada tutulur. Üretim için S3 uyumlu object storage, gerçek resumable/multipart yükleme oturumları, virüs tarama ve CDN kurulmalıdır. ISRC/UPC kodları otomatik üretilmez. Metadata kontrolü partner/platform kabulü değildir. Gerçek platform dağıtımı, telif raporu ve ödeme entegrasyonu henüz yoktur. E-posta doğrulama/parola sıfırlama sağlayıcısı bağlı değildir. Ürün üretime hazır olarak değerlendirilmemelidir.
+0.6 iç inceleme talebi gerçek platform teslimatı değildir. Yetkili dağıtım ortağı ve partner API erişimi bulunmamaktadır. Analitik raporları kullanıcı tarafından sağlanan kaynak dosyalardan gelir; otomatik Spotify/Apple/Meta rapor API bağlantısı yoktur. Dosyalar yerel depolamadadır; üretim için S3, resumable upload ve virüs taraması gerekir. Finansal veriler brüt rapor satırlarıdır; komisyon, net hakediş ve ödeme hesaplaması 1.1 aşamasındadır. Ürün üretime hazır olarak değerlendirilmemelidir.

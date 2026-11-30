@@ -11,5 +11,9 @@ from app.models.distribution_provider import DistributionProvider
 from app.models.distribution_request import DistributionRequest
 from app.models.distribution_item import DistributionItem
 from app.models.distribution_event import DistributionEvent
+from app.models.metric_import_job import MetricImportJob
+from app.models.revenue_report import RevenueReport
+from app.models.revenue_report_item import RevenueReportItem
+from app.models.platform_metric import PlatformMetric
 
-__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent"]
+__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric"]

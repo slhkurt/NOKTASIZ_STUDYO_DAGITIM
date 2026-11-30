@@ -56,3 +56,11 @@ api.interceptors.response.use((response) => response, async (error) => {
     return Promise.reject(error);
   }
 });
+
+export async function uploadAnalyticsReport(platformCode,file){
+ const form=new FormData();form.append("platform_code",platformCode);form.append("file",file);
+ const {data}=await api.post("/analytics/imports",form,{timeout:0});return data;
+}
+export async function getAnalyticsOverview(){
+ const {data}=await api.get("/analytics/overview");return data;
+}
