@@ -140,3 +140,11 @@ def cancel_distribution_request(request_id: int, db: Session = Depends(get_db), 
     db.commit()
     db.refresh(request)
     return serialize_request(db, request)
+
+@router.get("/requests/{request_id}/events")
+def list_distribution_events(request_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    request = db.scalar(select(DistributionRequest).where(DistributionRequest.id == request_id, DistributionRequest.user_id == user.id))
+    if not request:
+        raise HTTPException(status_code=404, detail="Dağıtım talebi bulunamadı.")
+    events = db.scalars(select(DistributionEvent).where(DistributionEvent.request_id == request_id).order_by(DistributionEvent.created_at, DistributionEvent.id)).all()
+    return [{"id": event.id, "item_id": event.item_id, "event_type": event.event_type, "message": event.message, "details": event.details, "created_at": event.created_at} for event in events]
