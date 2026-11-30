@@ -69,6 +69,14 @@ def test_distribution_request_is_internal_only_and_idempotent():
     assert body["is_demo"] is False
     assert all(item["status"] == "pending_review" for item in body["items"])
     assert all(item["external_release_id"] is None and item["platform_url"] is None for item in body["items"])
+    schema_status = client.get("/api/v1/distribution/ddex/schema-status", headers=headers)
+    assert schema_status.status_code == 200
+    assert schema_status.json()["standard"] == "DDEX ERN"
+    assert schema_status.json()["external_delivery_enabled"] is False
+    jobs = client.get(f"/api/v1/distribution/requests/{body['id']}/jobs", headers=headers)
+    assert jobs.status_code == 200
+    assert all(job["status"] == "queued_for_preflight" for job in jobs.json())
+    assert all(job["external_delivery_enabled"] is False for job in jobs.json())
     assert all("teslim edilmedi" in item["message"] for item in body["items"])
 
     repeated = client.post("/api/v1/distribution/requests", headers=headers, json=payload)
