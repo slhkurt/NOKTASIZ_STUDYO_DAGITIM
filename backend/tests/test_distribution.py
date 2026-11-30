@@ -64,6 +64,9 @@ def test_distribution_request_is_internal_only_and_idempotent():
     assert repeated.json()["id"] == body["id"]
     listed = client.get("/api/v1/distribution/requests", headers=headers)
     assert len(listed.json()) == 1
+    events = client.get("/api/v1/distribution/requests/" + str(body["id"]) + "/events", headers=headers)
+    assert events.status_code == 200
+    assert any(event["details"].get("external_submission") is False for event in events.json())
     cancelled = client.post(f"/api/v1/distribution/requests/{body['id']}/cancel", headers=headers)
     assert cancelled.status_code == 200
     assert cancelled.json()["status"] == "cancelled"
