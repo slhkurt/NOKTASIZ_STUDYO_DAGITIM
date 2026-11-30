@@ -30,6 +30,15 @@ class RoyaltyCurrencySummary(BaseModel):
     commission_amount: str
     artist_share_amount: str
 
+class RoyaltyCalculationSplitResponse(BaseModel):
+    beneficiary_name: str
+    role: str
+    share_bps: int
+    share_percent: str
+    amount: str
+    currency: str
+
+
 class RoyaltyCalculationItemResponse(BaseModel):
     id: int
     song_id: int
@@ -38,7 +47,9 @@ class RoyaltyCalculationItemResponse(BaseModel):
     gross_revenue: str
     commission_amount: str
     artist_share_amount: str
+    catalog_owner_amount: str
     currency: str
+    splits: list[RoyaltyCalculationSplitResponse] = []
 
 class RoyaltyCalculationResponse(BaseModel):
     id: int
