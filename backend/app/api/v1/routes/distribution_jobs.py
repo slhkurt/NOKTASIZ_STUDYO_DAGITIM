@@ -21,6 +21,7 @@ def get_ddex_schema_status(user: User = Depends(get_current_user)):
     return {
         "standard": "DDEX ERN",
         "schema_version": settings.ddex_ern_schema_version,
+        "avs_version_id": settings.ddex_ern_avs_version,
         "schema_configured": configured,
         "schema_file_available": exists,
         "offline_validation_enabled": exists,
