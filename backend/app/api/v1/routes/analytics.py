@@ -2,6 +2,7 @@ import hashlib
 from collections import defaultdict
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from itertools import islice
 from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, select
@@ -21,6 +22,7 @@ from app.services.report_parser import parse_report, parse_row
 
 router = APIRouter()
 MAX_REPORT_BYTES = 25 * 1024 * 1024
+MAX_REPORT_ROWS = 100_000
 
 @router.post("/imports", response_model=MetricImportJobResponse, status_code=status.HTTP_201_CREATED)
 async def import_platform_report(platform_code: str = Form(...), file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
@@ -41,10 +43,10 @@ async def import_platform_report(platform_code: str = Form(...), file: UploadFil
     if duplicate:
         raise HTTPException(status_code=409, detail={"message": "Bu rapor dosyası daha önce içe aktarılmış.", "import_job_id": duplicate.id})
     try:
-        parsed_rows = list(parse_report(content, extension))
+        parsed_rows = list(islice(parse_report(content, extension), MAX_REPORT_ROWS + 1))
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    job = MetricImportJob(user_id=user.id, platform_id=platform.id, file_name=Path(file.filename or "report").name[:255], file_sha256=digest, status="processing", rows_total=len(parsed_rows), rows_imported=0, errors=[])
+    if len(parsed_rows) > MAX_REPORT_ROWS:\n        raise HTTPException(status_code=413, detail=f\"Rapor en fazla {MAX_REPORT_ROWS:,} veri satırı içerebilir.\")\n    job = MetricImportJob(user_id=user.id, platform_id=platform.id, file_name=Path(file.filename or "report").name[:255], file_sha256=digest, status="processing", rows_total=len(parsed_rows), rows_imported=0, errors=[])
     db.add(job)
     db.flush()
     valid_rows = []
@@ -52,7 +54,7 @@ async def import_platform_report(platform_code: str = Form(...), file: UploadFil
     for index, raw in enumerate(parsed_rows, start=2):
         try:
             row = parse_row(raw)
-            song = db.scalar(select(Song).join(Artist).where(Song.isrc == row["isrc"], Artist.user_id == user.id))
+            if start_date and end_date and start_date > end_date:\n        raise HTTPException(status_code=422, detail=\"Başlangıç tarihi bitiş tarihinden sonra olamaz.\")\n    song = db.scalar(select(Song).join(Artist).where(Song.isrc == row["isrc"], Artist.user_id == user.id))
             if not song:
                 raise ValueError("Bu ISRC ile eşleşen sanatçı kataloğunuzda şarkı bulunamadı.")
             row["song_id"] = song.id
@@ -98,7 +100,7 @@ def list_import_jobs(db: Session = Depends(get_db), user: User = Depends(get_cur
 
 @router.get("/overview")
 def analytics_overview(start_date: date | None = None, end_date: date | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    stream_query = select(Platform.name, func.sum(PlatformMetric.streams)).join(Platform, PlatformMetric.platform_id == Platform.id).join(Song, PlatformMetric.song_id == Song.id).join(Artist, Song.artist_id == Artist.id).where(Artist.user_id == user.id)
+    if start_date and end_date and start_date > end_date:\n        raise HTTPException(status_code=422, detail=\"Başlangıç tarihi bitiş tarihinden sonra olamaz.\")\n    stream_query = select(Platform.name, func.sum(PlatformMetric.streams)).join(Platform, PlatformMetric.platform_id == Platform.id).join(Song, PlatformMetric.song_id == Song.id).join(Artist, Song.artist_id == Artist.id).where(Artist.user_id == user.id)
     revenue_query = select(Platform.name, RevenueReportItem.currency, func.sum(RevenueReportItem.gross_revenue)).join(RevenueReport, RevenueReportItem.report_id == RevenueReport.id).join(Platform, RevenueReport.platform_id == Platform.id).where(RevenueReport.user_id == user.id)
     if start_date:
         stream_query = stream_query.where(PlatformMetric.metric_date >= start_date)
