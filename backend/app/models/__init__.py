@@ -17,5 +17,8 @@ from app.models.revenue_report_item import RevenueReportItem
 from app.models.platform_metric import PlatformMetric
 from app.models.platform_artist_profile import PlatformArtistProfile
 from app.models.artist_profile_verification import ArtistProfileVerification
+from app.models.seo_plan import SeoPlan
+from app.models.promotional_content import PromotionalContent
+from app.models.ai_generation_log import AIGenerationLog
 
-__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification"]
+__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog"]
