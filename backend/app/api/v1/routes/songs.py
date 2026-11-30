@@ -155,7 +155,8 @@ def list_song_royalty_splits(song_id: int, db: Session = Depends(get_db), user: 
 
 @router.post("/{song_id}/royalty-splits", status_code=status.HTTP_201_CREATED)
 def create_song_royalty_split(song_id: int, payload: SongRoyaltySplitCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    owned_song(db, song_id, user)
+    song = owned_song(db, song_id, user)
+    db.scalar(select(Song).where(Song.id == song.id).with_for_update())
     current = db.scalar(select(func.coalesce(func.sum(SongRoyaltySplit.share_bps), 0)).where(SongRoyaltySplit.song_id == song_id)) or 0
     if current + payload.share_bps > 10000:
         raise HTTPException(status_code=422, detail={"message": "Katkıcı payları toplamı %100'ü aşamaz.", "current_share_bps": current, "remaining_share_bps": 10000 - current})
