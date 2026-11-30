@@ -1,42 +1,217 @@
-from datetime import datetime, timezone
+import logging
+import secrets
+from datetime import datetime, timedelta, timezone
+
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.core.config import settings
-from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, token_digest, verify_password
-from app.database.session import get_db
+
 from app.api.deps import get_current_user
+from app.core.config import settings
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    hash_password,
+    token_digest,
+    verify_password,
+)
+from app.database.session import get_db
+from app.models.email_action_token import EmailActionToken
 from app.models.user import User, UserSession
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
+from app.schemas.auth import (
+    EmailActionRequest,
+    LoginRequest,
+    PasswordResetConfirmRequest,
+    RegisterRequest,
+    TokenActionRequest,
+    TokenResponse,
+    UserResponse,
+)
+from app.services.email_delivery import send_email
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 COOKIE_NAME = "noktasiz_refresh"
 
+
 def set_refresh_cookie(response: Response, token: str):
-    response.set_cookie(COOKIE_NAME, token, httponly=True, secure=settings.app_env == "production", samesite="lax", max_age=settings.refresh_token_expire_days * 86400, path="/api/v1/auth")
+    response.set_cookie(
+        COOKIE_NAME,
+        token,
+        httponly=True,
+        secure=settings.app_env == "production",
+        samesite="lax",
+        max_age=settings.refresh_token_expire_days * 86400,
+        path="/api/v1/auth",
+    )
+
+
+def _utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+
+
+def _issue_email_token(db: Session, user: User, purpose: str) -> str:
+    now = datetime.now(timezone.utc)
+    old_tokens = db.scalars(
+        select(EmailActionToken).where(
+            EmailActionToken.user_id == user.id,
+            EmailActionToken.purpose == purpose,
+            EmailActionToken.used_at.is_(None),
+        )
+    ).all()
+    for old in old_tokens:
+        old.used_at = now
+
+    raw_token = secrets.token_urlsafe(32)
+    if purpose == "verify_email":
+        expires_at = now + timedelta(hours=settings.email_verification_expire_hours)
+    else:
+        expires_at = now + timedelta(minutes=settings.password_reset_expire_minutes)
+    db.add(
+        EmailActionToken(
+            user_id=user.id,
+            purpose=purpose,
+            token_hash=token_digest(raw_token),
+            expires_at=expires_at,
+        )
+    )
+    db.flush()
+    return raw_token
+
+
+def _send_action_email(user: User, raw_token: str, purpose: str) -> None:
+    if purpose == "verify_email":
+        url = f"{settings.public_app_url.rstrip('/')}/account/verify-email?token={raw_token}"
+        subject = "NOKTASIZ STÜDYO e-posta doğrulama"
+        body = (
+            f"Merhaba,\n\nNOKTASIZ STÜDYO hesabının e-posta adresini doğrulamak için "
+            f"aşağıdaki bağlantıyı aç:\n{url}\n\nBağlantı {settings.email_verification_expire_hours} saat geçerlidir. "
+            "Bu isteği sen yapmadıysan e-postayı yok sayabilirsin."
+        )
+    else:
+        url = f"{settings.public_app_url.rstrip('/')}/account/reset-password?token={raw_token}"
+        subject = "NOKTASIZ STÜDYO şifre sıfırlama"
+        body = (
+            f"Merhaba,\n\nŞifreni yenilemek için aşağıdaki bağlantıyı aç:\n{url}\n\n"
+            f"Bağlantı {settings.password_reset_expire_minutes} dakika geçerlidir. "
+            "Bu isteği sen yapmadıysan e-postayı yok sayabilirsin."
+        )
+    send_email(user.email, subject, body)
+
+
+def _find_valid_action_token(db: Session, raw_token: str, purpose: str) -> tuple[EmailActionToken, User]:
+    token = db.scalar(
+        select(EmailActionToken).where(
+            EmailActionToken.token_hash == token_digest(raw_token),
+            EmailActionToken.purpose == purpose,
+            EmailActionToken.used_at.is_(None),
+        )
+    )
+    if not token or _utc(token.expires_at) <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Bağlantı geçersiz veya süresi dolmuş.")
+    user = db.get(User, token.user_id)
+    if not user or not user.is_active:
+        raise HTTPException(status_code=400, detail="Bağlantı geçersiz veya süresi dolmuş.")
+    return token, user
+
+
+def _is_in_cooldown(db: Session, user: User, purpose: str) -> bool:
+    latest = db.scalar(
+        select(EmailActionToken)
+        .where(EmailActionToken.user_id == user.id, EmailActionToken.purpose == purpose)
+        .order_by(EmailActionToken.created_at.desc())
+        .limit(1)
+    )
+    if not latest:
+        return False
+    return (datetime.now(timezone.utc) - _utc(latest.created_at)).total_seconds() < settings.email_action_cooldown_seconds
+
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     email = payload.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=409, detail="Bu e-posta adresi zaten kayıtlı.")
+    if settings.app_env == "production" and (not settings.smtp_host or not settings.smtp_from_email):
+        raise HTTPException(status_code=503, detail="Hesap doğrulama e-posta servisi yapılandırılmamış.")
+
     user = User(email=email, password_hash=hash_password(payload.password), role="artist")
     db.add(user)
+    db.flush()
+    raw_token = _issue_email_token(db, user, "verify_email")
     db.commit()
     db.refresh(user)
+    try:
+        _send_action_email(user, raw_token, "verify_email")
+    except Exception:
+        logger.exception("Verification email delivery failed for user_id=%s", user.id)
     return user
+
 
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == payload.email.lower()))
     if not user or not verify_password(payload.password, user.password_hash) or not user.is_active:
         raise HTTPException(status_code=401, detail="E-posta veya şifre hatalı.")
+    if settings.app_env == "production" and not user.is_verified:
+        raise HTTPException(status_code=403, detail="Giriş yapmadan önce e-posta adresini doğrulamalısın.")
     token, expires = create_refresh_token(user.id)
     db.add(UserSession(user_id=user.id, refresh_token_hash=token_digest(token), expires_at=expires))
     db.commit()
     set_refresh_cookie(response, token)
     return TokenResponse(access_token=create_access_token(user.id), user=user)
+
+
+@router.post("/verify-email")
+def verify_email(payload: TokenActionRequest, db: Session = Depends(get_db)):
+    token, user = _find_valid_action_token(db, payload.token, "verify_email")
+    token.used_at = datetime.now(timezone.utc)
+    user.is_verified = True
+    db.commit()
+    return {"message": "E-posta adresin doğrulandı. Artık giriş yapabilirsin.", "is_verified": True}
+
+
+@router.post("/resend-verification")
+def resend_verification(payload: EmailActionRequest, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == payload.email.lower()))
+    if user and user.is_active and not user.is_verified and not _is_in_cooldown(db, user, "verify_email"):
+        raw_token = _issue_email_token(db, user, "verify_email")
+        db.commit()
+        try:
+            _send_action_email(user, raw_token, "verify_email")
+        except Exception:
+            logger.exception("Verification resend failed for user_id=%s", user.id)
+    return {"message": "Adres kayıtlı ve doğrulama gerekiyorsa yeni bir bağlantı gönderilecektir."}
+
+
+@router.post("/password-reset/request")
+def request_password_reset(payload: EmailActionRequest, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == payload.email.lower()))
+    if user and user.is_active and not _is_in_cooldown(db, user, "password_reset"):
+        raw_token = _issue_email_token(db, user, "password_reset")
+        db.commit()
+        try:
+            _send_action_email(user, raw_token, "password_reset")
+        except Exception:
+            logger.exception("Password reset email delivery failed for user_id=%s", user.id)
+    return {"message": "Adres kayıtlıysa şifre sıfırlama bağlantısı gönderilecektir."}
+
+
+@router.post("/password-reset/confirm")
+def confirm_password_reset(payload: PasswordResetConfirmRequest, db: Session = Depends(get_db)):
+    token, user = _find_valid_action_token(db, payload.token, "password_reset")
+    token.used_at = datetime.now(timezone.utc)
+    user.password_hash = hash_password(payload.new_password)
+    sessions = db.scalars(
+        select(UserSession).where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
+    ).all()
+    for session in sessions:
+        session.revoked_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"message": "Şifren yenilendi. Güvenlik için tüm oturumlar kapatıldı."}
+
 
 @router.post("/refresh", response_model=TokenResponse)
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
@@ -48,14 +223,18 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         user_id = int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         raise HTTPException(status_code=401, detail="Oturum süresi dolmuş. Yeniden giriş yapın.")
-    session = db.scalar(select(UserSession).where(UserSession.refresh_token_hash == token_digest(token), UserSession.user_id == user_id, UserSession.revoked_at.is_(None)))
+    session = db.scalar(
+        select(UserSession).where(
+            UserSession.refresh_token_hash == token_digest(token),
+            UserSession.user_id == user_id,
+            UserSession.revoked_at.is_(None),
+        )
+    )
     user = db.get(User, user_id)
     now = datetime.now(timezone.utc)
     if not session or not user or not user.is_active:
         raise HTTPException(status_code=401, detail="Oturum geçersiz. Yeniden giriş yapın.")
-    expiry = session.expires_at
-    if expiry.tzinfo is None:
-        expiry = expiry.replace(tzinfo=timezone.utc)
+    expiry = _utc(session.expires_at)
     if expiry <= now:
         session.revoked_at = now
         db.commit()
@@ -67,16 +246,29 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     set_refresh_cookie(response, new_token)
     return TokenResponse(access_token=create_access_token(user.id), user=user)
 
+
 @router.post("/logout", status_code=204)
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     token = request.cookies.get(COOKIE_NAME)
     if token:
-        session = db.scalar(select(UserSession).where(UserSession.refresh_token_hash == token_digest(token), UserSession.revoked_at.is_(None)))
+        session = db.scalar(
+            select(UserSession).where(
+                UserSession.refresh_token_hash == token_digest(token),
+                UserSession.revoked_at.is_(None),
+            )
+        )
         if session:
             session.revoked_at = datetime.now(timezone.utc)
             db.commit()
-    response.delete_cookie(COOKIE_NAME, path="/api/v1/auth", httponly=True, secure=settings.app_env == "production", samesite="lax")
+    response.delete_cookie(
+        COOKIE_NAME,
+        path="/api/v1/auth",
+        httponly=True,
+        secure=settings.app_env == "production",
+        samesite="lax",
+    )
     return response
+
 
 @router.get("/me", response_model=UserResponse)
 def me(user: User = Depends(get_current_user)):
