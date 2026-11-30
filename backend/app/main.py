@@ -7,7 +7,14 @@ from app.core.config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("noktasiz")
-app = FastAPI(\n    title=settings.app_name,\n    version=settings.app_version,\n    description="NOKTASIZ STÜDYO API",\n    docs_url=None if settings.app_env == "production" else "/docs",\n    redoc_url=None if settings.app_env == "production" else "/redoc",\n    openapi_url=None if settings.app_env == "production" else "/openapi.json",\n)
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    description="NOKTASIZ STÜDYO API",
+    docs_url=None if settings.app_env == "production" else "/docs",
+    redoc_url=None if settings.app_env == "production" else "/redoc",
+    openapi_url=None if settings.app_env == "production" else "/openapi.json",
+)
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
