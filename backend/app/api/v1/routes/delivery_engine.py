@@ -13,6 +13,7 @@ from app.models.platform import Platform
 from app.models.song import Song
 from app.models.song_asset import SongAsset
 from app.models.song_rights import SongRights
+from app.models.song_contributor import SongContributor
 from app.models.user import User
 from app.core.config import settings
 from app.services.ddex_ern import build_ern_draft
@@ -34,6 +35,7 @@ def _readiness(db: Session, song: Song) -> dict:
     assets = db.scalars(select(SongAsset).where(SongAsset.song_id == song.id)).all()
     by_kind = {asset.kind: asset for asset in assets}
     rights = db.scalar(select(SongRights).where(SongRights.song_id == song.id))
+    contributors = db.scalars(select(SongContributor).where(SongContributor.song_id == song.id).order_by(SongContributor.sort_order, SongContributor.id)).all()
     missing = [field for field in REQUIRED_METADATA if not getattr(song, field, None)]
     warnings = []
     errors = []
@@ -55,6 +57,8 @@ def _readiness(db: Session, song: Song) -> dict:
             errors.append(f"Kapak görseli en az {settings.min_cover_dimension}×{settings.min_cover_dimension} piksel olmalı.")
         if cover.width and cover.height and cover.width != cover.height:
             errors.append("Kapak görseli kare formatta olmalı.")
+    if not contributors:
+        warnings.append("Katkıcı kredileri eklenmedi; uygulanacak DDEX yayın profiline göre katkıcı bilgileri gerekebilir.")
     if rights is None:
         missing.append("rights_declaration")
     elif not all((rights.owner_confirmation, rights.distribution_permission, rights.samples_cleared, rights.beats_licensed)):
@@ -71,6 +75,7 @@ def _readiness(db: Session, song: Song) -> dict:
         "missing_fields": sorted(set(missing)),
         "errors": errors,
         "warnings": warnings,
+        "contributors": [{"name": item.name, "role": item.role, "sequence_number": index} for index, item in enumerate(contributors, start=1)],
         "assets": {
             "audio": None if audio is None else {
                 "filename": audio.original_filename, "mime_type": audio.mime_type,
@@ -110,6 +115,7 @@ def get_distribution_package(request_id: int, db: Session = Depends(get_db), use
         .where(DistributionItem.request_id == request.id).order_by(Platform.id)
     ).all()
     artist = db.get(Artist, song.artist_id)
+    contributors = db.scalars(select(SongContributor).where(SongContributor.song_id == song.id).order_by(SongContributor.sort_order, SongContributor.id)).all()
     return {
         "package_type": "noktasiz_internal_delivery_manifest",
         "package_version": "1.0",
@@ -127,6 +133,7 @@ def get_distribution_package(request_id: int, db: Session = Depends(get_db), use
             "isrc": song.isrc, "explicit": song.explicit,
         },
         "artist": {"stage_name": artist.stage_name},
+        "contributors": [{"name": item.name, "role": item.role, "sort_order": item.sort_order} for item in contributors],
         "target_platforms": [{"code": p.code, "name": p.name} for p in platforms],
         "assets": readiness["assets"],
         "rights_declaration": "recorded_in_noktasiz",
@@ -166,6 +173,7 @@ def download_ddex_ern_draft(
     artist = db.get(Artist, song.artist_id)
     album = db.get(Album, song.album_id) if song.album_id else None
     assets = db.scalars(select(SongAsset).where(SongAsset.song_id == song.id)).all()
+    contributors = db.scalars(select(SongContributor).where(SongContributor.song_id == song.id).order_by(SongContributor.sort_order, SongContributor.id)).all()
     by_kind = {asset.kind: asset for asset in assets}
     xml = build_ern_draft(
         song=song,
@@ -174,6 +182,7 @@ def download_ddex_ern_draft(
         audio=by_kind.get("audio"),
         cover=by_kind.get("cover"),
         message_id=f"noktasiz-request-{request.id}-song-{song.id}",
+        contributors=contributors,
     )
     return Response(
         content=xml,
