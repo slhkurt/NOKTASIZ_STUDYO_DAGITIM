@@ -8,5 +8,6 @@ dist/
 .env
 !.env.example
 storage/
+media/
 *.log
 .DS_Store
