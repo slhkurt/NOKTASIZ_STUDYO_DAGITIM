@@ -112,7 +112,7 @@ function Studio({user,onLogout}){
  const assetByKind=Object.fromEntries(assets.map(a=>[a.kind,a]));
  return <div className="studio">
   <header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Disc3 size={22}/></span><span>NOKTASIZ <b>STÜDYO</b></span></a><div className="user-menu"><span>{user?.email}</span><button className="icon-button" onClick={onLogout} title="Çıkış yap"><LogOut size={17}/></button></div></header>
-  <section className="welcome"><div><p className="eyebrow">SANATÇI ÇALIŞMA ALANI · 0.5</p><h1>Stüdyona hoş geldin.</h1><p className="muted">Sanatçı profillerini, şarkı taslaklarını ve master dosyalarını yönet.</p></div><span className="live-chip"><i/> GÜVENLİ DOSYA ALTYAPISI</span></section>
+  <section className="welcome"><div><p className="eyebrow">SANATÇI ÇALIŞMA ALANI · 0.7</p><h1>Stüdyona hoş geldin.</h1><p className="muted">Sanatçı profillerini, şarkı taslaklarını ve master dosyalarını yönet.</p></div><span className="live-chip"><i/> GÜVENLİ DOSYA ALTYAPISI</span></section>
   {error&&<div className="alert alert-error">{error}</div>}{notice&&<div className="alert alert-success"><CheckCircle2 size={17}/>{notice}</div>}
   <div className="workspace-grid">
    <section className="panel"><div className="panel-heading"><div><span className="step">01</span><h2>Sanatçı profili</h2></div><Music2/></div>
@@ -195,7 +195,7 @@ function Studio({user,onLogout}){
    <p className="distribution-disclaimer">{analyticsOverview?.revenue_note||"Gelir tutarları kaynak raporun para biriminde gösterilir; tahmini dinlenme başı gelir hesaplanmaz."}</p>
   </section>
   <div className="trust-note"><ShieldCheck size={17}/><span>Dosyalar özel depolamada saklanır. Yüklenen dosyalar yalnızca yetkili hesabın tarafından erişilebilir. Bu aşama müzik platformlarına dağıtım yapmaz.</span></div>
-  <footer>NOKTASIZ STÜDYO · Ücretsiz sanatçı hesabı · v0.4.0</footer>
+  <footer>NOKTASIZ STÜDYO · Ücretsiz sanatçı hesabı · v0.7.0</footer>
  </div>;
 }
 
