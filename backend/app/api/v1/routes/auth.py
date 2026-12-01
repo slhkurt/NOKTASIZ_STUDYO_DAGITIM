@@ -86,7 +86,7 @@ def _issue_email_token(db: Session, user: User, purpose: str, action_value: str 
     return raw_token
 
 
-def _send_action_email(user: User, raw_token: str, purpose: str, recipient: str | None = None) -> None:
+def _send_action_email(user: User, raw_token: str, purpose: str, recipient: str | None = None) -> bool:
     if purpose == "verify_email":
         url = f"{settings.public_app_url.rstrip('/')}/account/verify-email?token={raw_token}"
         subject = "NOKTASIZ STÜDYO e-posta doğrulama"
@@ -111,7 +111,7 @@ def _send_action_email(user: User, raw_token: str, purpose: str, recipient: str 
             f"Bağlantı {settings.password_reset_expire_minutes} dakika geçerlidir. "
             "Bu isteği sen yapmadıysan e-postayı yok sayabilirsin."
         )
-    send_email(recipient or user.email, subject, body)
+    return send_email(recipient or user.email, subject, body)
 
 
 def _find_valid_action_token(db: Session, raw_token: str, purpose: str) -> tuple[EmailActionToken, User]:
@@ -240,8 +240,7 @@ def request_email_change(payload: EmailChangeRequest, db: Session = Depends(get_
     raw_token = _issue_email_token(db, user, "change_email", action_value=new_email)
     db.commit()
     try:
-        _send_action_email(user, raw_token, "change_email", recipient=new_email)
-        email_sent = True
+        email_sent = _send_action_email(user, raw_token, "change_email", recipient=new_email)
     except Exception:
         logger.exception("Email change delivery failed for user_id=%s", user.id)
         email_sent = False
