@@ -13,6 +13,7 @@ api.interceptors.request.use((config) => {
 });
 export async function getSystemHealth(){const {data}=await api.get("/health");return data;}
 export async function getSystemVersion(){const {data}=await api.get("/system/version");return data;}
+export async function getSystemStatus(){const {data}=await api.get("/system/status");return data;}
 export async function refreshSession(){const {data}=await api.post("/auth/refresh");setAccessToken(data.access_token);return data;}
 export async function login(credentials){const {data}=await api.post("/auth/login",credentials);setAccessToken(data.access_token);return data;}
 export async function registerAccount(details){const {data}=await api.post("/auth/register",details);return data;}
@@ -157,3 +158,5 @@ export async function listAdminDeletionRequestEvents(requestId){const {data}=awa
 export async function reviewAdminDeletionRequest(requestId,payload){const {data}=await api.post(`/admin/deletion-requests/${requestId}/review`,payload);return data;}
 
 export async function getAdminOperationsOverview(){const {data}=await api.get("/admin/operations/overview");return data;}
+
+export async function getRouteNotePackage(songId){const {data}=await api.get(`/distribution/songs/${songId}/routenote-package`,{responseType:"blob",timeout:0});return data;}
