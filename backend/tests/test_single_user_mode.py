@@ -28,4 +28,4 @@ def test_system_status_reports_single_user_registration_state(monkeypatch):
     assert response.status_code == 200
     body = response.json()
     assert body["single_user_mode"] is True
-    assert body["registration_enabled"] is False or body["registration_enabled"] is True
+    assert isinstance(body["registration_enabled"], bool)
