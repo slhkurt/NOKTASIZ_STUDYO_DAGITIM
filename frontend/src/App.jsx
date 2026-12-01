@@ -139,7 +139,7 @@ function Studio({user,onLogout}){
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
  async function removeArtist(){
-  if(!selectedArtist||!window.confirm("Bu sanatçı profilini silmek istediğine emin misin? Bu işlem geri alınamaz."))return;
+  if(!selectedArtist||!window.confirm("Bu sanatçı profilini silmek istiyor musun? İlişkili şarkı kataloğu ve bağlı kayıtlar da silinebilir. Bu işlem geri alınamaz."))return;
   setBusy(true);setError("");setNotice("");
   try{await deleteArtist(selectedArtist);const remaining=await listArtists();setArtists(remaining);setSelectedArtist(String(remaining[0]?.id||""));setNotice("Sanatçı profili silindi.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
