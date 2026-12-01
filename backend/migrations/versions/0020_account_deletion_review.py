@@ -12,9 +12,10 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.alter_column("account_deletion_requests", "status", existing_type=sa.String(length=24), type_=sa.String(length=40), existing_nullable=False)
-    op.add_column("account_deletion_requests", sa.Column("reviewed_by", sa.Integer(), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=True))
-    op.add_column("account_deletion_requests", sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True))
+    with op.batch_alter_table("account_deletion_requests") as batch_op:
+        batch_op.alter_column("status", existing_type=sa.String(length=24), type_=sa.String(length=40), existing_nullable=False, existing_server_default="pending_review")
+        batch_op.add_column(sa.Column("reviewed_by", sa.Integer(), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=True))
+        batch_op.add_column(sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True))
     op.create_table(
         "account_deletion_events",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -34,6 +35,7 @@ def downgrade() -> None:
     op.drop_index("ix_account_deletion_events_actor_user_id", table_name="account_deletion_events")
     op.drop_index("ix_account_deletion_events_request_id", table_name="account_deletion_events")
     op.drop_table("account_deletion_events")
-    op.drop_column("account_deletion_requests", "reviewed_at")
-    op.drop_column("account_deletion_requests", "reviewed_by")
-    op.alter_column("account_deletion_requests", "status", existing_type=sa.String(length=40), type_=sa.String(length=24), existing_nullable=False)
+    with op.batch_alter_table("account_deletion_requests") as batch_op:
+        batch_op.drop_column("reviewed_at")
+        batch_op.drop_column("reviewed_by")
+        batch_op.alter_column("status", existing_type=sa.String(length=40), type_=sa.String(length=24), existing_nullable=False, existing_server_default="pending_review")
