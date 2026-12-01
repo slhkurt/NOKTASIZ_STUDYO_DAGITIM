@@ -140,5 +140,6 @@ Davet bağlantısı uygulama kök adresindeki `royalty_invite` sorgu parametresi
 - Taraflar kayıt ve işlem geçmişini görebilir; karşı taraf yanıt ekleyebilir.
 - Katalog sahibi sonuç notu kaydedebilir; açan taraf açık kaydı geri çekebilir.
 - Her işlem ayrı olay kaydı olarak saklanır; olay geçmişi için güncelleme/silme API'si sunulmaz.
+- Pay veya davet değişikliklerinde sürümlenmiş telif anlaşması JSON anlık görüntüleri tutulur; önceki sürümler salt okunur olarak listelenir.
 - Bu iş akışı hukuki karar, arabuluculuk/tahkim, imzalı sözleşme veya otomatik hak/pay değişikliği değildir.
 Ayrıntılar: [Phase 2.2 dokümanı](docs/PHASE_2_2_ROYALTY_DISPUTES.md).
