@@ -2,21 +2,21 @@
 set -Eeuo pipefail
 umask 077
 : "${BACKUP_DIR:=/backups}"
-: "\${BACKUP_ENCRYPTION_PASSPHRASE:?BACKUP_ENCRYPTION_PASSPHRASE is required}"
-: "\${BACKUP_MAX_AGE_SECONDS:=129600}"
-: "\${BACKUP_SFTP_HOST:=}"
-: "\${BACKUP_SFTP_USER:=}"
-: "\${BACKUP_SFTP_PORT:=22}"
-: "\${BACKUP_SFTP_REMOTE_DIR:=}"
-: "\${BACKUP_SFTP_KEY_FILE:=/run/backup-secrets/sftp_identity}"
-: "\${BACKUP_SFTP_KNOWN_HOSTS_FILE:=/run/backup-secrets/known_hosts}"
+: "${BACKUP_ENCRYPTION_PASSPHRASE:?BACKUP_ENCRYPTION_PASSPHRASE is required}"
+: "${BACKUP_MAX_AGE_SECONDS:=129600}"
+: "${BACKUP_SFTP_HOST:=}"
+: "${BACKUP_SFTP_USER:=}"
+: "${BACKUP_SFTP_PORT:=22}"
+: "${BACKUP_SFTP_REMOTE_DIR:=}"
+: "${BACKUP_SFTP_KEY_FILE:=/run/backup-secrets/sftp_identity}"
+: "${BACKUP_SFTP_KNOWN_HOSTS_FILE:=/run/backup-secrets/known_hosts}"
 
 fail() {
   printf '{"status":"unhealthy","reason":"%s"}\n' "$1"
   exit 1
 }
 if ! [[ "$BACKUP_MAX_AGE_SECONDS" =~ ^[1-9][0-9]*$ ]]; then fail "invalid_max_age"; fi
-if (( \${#BACKUP_ENCRYPTION_PASSPHRASE} < 32 )); then fail "invalid_passphrase"; fi
+if (( ${#BACKUP_ENCRYPTION_PASSPHRASE} < 32 )); then fail "invalid_passphrase"; fi
 [[ -d "$BACKUP_DIR" ]] || fail "backup_directory_missing"
 
 LATEST=""
