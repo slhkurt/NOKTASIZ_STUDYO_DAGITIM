@@ -20,7 +20,7 @@ Backend API: http://localhost:8000/api/v1
 Swagger: http://localhost:8000/docs
 
 ## Production dağıtım
-Production Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTION_DEPLOYMENT.md) dosyasını incele. Örnek ortam dosyası: `.env.production.example`.
+Production Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTION_DEPLOYMENT.md) dosyasını incele. Örnek ortam dosyası: `.env.production.example`. 2.7 sürümü PostgreSQL ve medya dosyaları için şifreli yerel yedekleme ve kontrollü geri yükleme servisi içerir; ayrıntılar [Phase 2.7](docs/PHASE_2_7_BACKUP_RECOVERY.md).
 
 ## Temel API
 - POST /api/v1/auth/register
@@ -77,6 +77,10 @@ Production Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTIO
 - GET /api/v1/smart-links/public/{slug}
 - GET /api/v1/smart-links/public/{slug}/qr
 
+## Şifreli yedekleme ve geri yükleme (2.7)
+
+Production Compose normal açılışında ayrı bir yedekleme servisi başlatır. PostgreSQL dump ve medya volume'u AES-256-CBC/PBKDF2 ile şifrelenir, HMAC-SHA256 ile bütünlük doğrulaması yapılır; varsayılan olarak 24 saatte bir yedek alır ve 30 günlük yerel yedekleri tutar. Geri yükleme ayrı manuel servis ve açık onay gerektirir. Off-host kopyalama ve düzenli restore tatbikatı operatör sorumluluğundadır. [Kurulum ve kurtarma talimatları](docs/PHASE_2_7_BACKUP_RECOVERY.md).
+
 ## Yönetici hesap silme talebi incelemesi (2.6)
 
 `admin` rolüne sahip, ayrıca güvenli biçimde yetkilendirilmiş hesaplar `/admin/deletion-requests` ekranından talepleri filtreleyebilir, gerekçeli karar verebilir ve değiştirilemeyen olay geçmişini görüntüleyebilir. Backend her uç noktada `admin` rolünü kontrol eder; normal kullanıcılar 403 alır. Kullanıcı talebi, iptal ve yönetici kararı ayrı denetim olayları olarak saklanır. Yönetici kararı yalnızca talebi `reviewed_approved` (manuel hukuki/operasyonel incelemeye yönlendirildi) veya `reviewed_rejected` durumuna geçirir; hiçbir hesap, şarkı, sanatçı, hakediş, telif veya mali kayıt silinmez. Yönetici rolü kayıt ekranından verilemez; güvenilir operatör tarafından veritabanında, kimliği doğrulanmış yönetici hesabına açıkça atanmalıdır. Kurulum ve güvenlik notları: [Phase 2.6 dokümanı](docs/PHASE_2_6_ADMIN_DELETION_REVIEW.md).
@@ -116,6 +120,7 @@ pytest
 - 1.7: ISRC/UPC kayıt defteri ve kalıcı iç dağıtım işi kuyruğu.
 - 1.8: Yerel, ağ erişimi kapalı DDEX XSD doğrulama servisi, ayrı preflight worker, kuyruk hata durumları, tekrar kuyruğa alma, Docker worker servisi ve sanatçı paneli doğrulama görünümü.
 
+- 2.7: PostgreSQL + medya volume'u için otomatik, şifreli ve HMAC doğrulamalı yedekleme; açık onaylı manuel geri yükleme.
 - 2.6: Yönetici rolü korumalı hesap silme talebi kuyruğu, gerekçeli inceleme kararları ve append-only denetim olayları; otomatik silme yok.
 - 2.5: Yeni e-posta adresini doğrulamalı değiştirme, özel sanatçı profil fotoğrafı yükleme ve iptal edilebilir hesap silme inceleme talebi.
 - 2.4: Oturumları iptal ederek güvenli parola değiştirme, sanatçı kataloğu/iş akışları/gelir ve telif kayıtları için kimlik doğrulamalı JSON hesap dışa aktarımı; gizli token ve özel depolama yollarının dışarıda tutulması.
@@ -135,7 +140,7 @@ Bu sürümde vendor-specific API adapter, gerçek release submission ve webhook 
 Stardust Distro (MIT lisanslı, Vue/Firebase tabanlı) referans proje olarak incelenmiştir. Mevcut React/FastAPI/PostgreSQL mimarisi korunur; upstream kodu bu aşamada kopyalanmaz. Mimari uyum, Alpha olgunluk seviyesi ve DDEX lisans koşulları nedeniyle yalnızca uygun tasarım fikirleri değerlendirilir. Ayrıntı: [Açık kaynak değerlendirmesi ve DDEX entegrasyon kararı](docs/OPEN_SOURCE_AND_DDEX_EVALUATION.md). Ticari DDEX kullanımı için gerekli Implementation Licence alınmadan canlı ERN dağıtımı etkinleştirilmez.
 
 ## Bilinen sınırlar
-0.6 iç inceleme talebi gerçek platform teslimatı değildir. Yetkili dağıtım ortağı ve partner API erişimi bulunmamaktadır. Analitik raporları kullanıcı tarafından sağlanan kaynak dosyalardan gelir; otomatik Spotify/Apple/Meta rapor API bağlantısı yoktur. Dosyalar yerel depolamadadır; üretim için S3, resumable upload ve virüs taraması gerekir. Finansal veriler brüt rapor satırları ve komisyon sonrası tahmini sanatçı payıdır; vergiler, stopaj, işlem masrafları ve ödemeler hesaplanmaz. 1.1 geliştirme komisyon varsayılanı %15'tir ve üretimde imzalı sözleşmeye göre ayarlanmalıdır. SMTP_HOST, SMTP_FROM_EMAIL ve ilgili kimlik bilgileri tanımlanmadan üretim e-postaları gönderilemez. E-posta doğrulama/şifre sıfırlama akışları SMTP yapılandırmasına bağlıdır. Production Docker/Compose altyapısı hazırlanmıştır ancak canlı sunucuya dağıtım yapılmamıştır. Gerçek domain, TLS reverse proxy, SMTP hesabı, yedekleme ve güvenli secret yönetimi operatör tarafından yapılandırılmalıdır. Ürün üretime hazır sertifikasyonu almış değildir.
+0.6 iç inceleme talebi gerçek platform teslimatı değildir. Yetkili dağıtım ortağı ve partner API erişimi bulunmamaktadır. Analitik raporları kullanıcı tarafından sağlanan kaynak dosyalardan gelir; otomatik Spotify/Apple/Meta rapor API bağlantısı yoktur. Dosyalar yerel depolamadadır; üretim için S3, resumable upload ve virüs taraması gerekir. Finansal veriler brüt rapor satırları ve komisyon sonrası tahmini sanatçı payıdır; vergiler, stopaj, işlem masrafları ve ödemeler hesaplanmaz. 1.1 geliştirme komisyon varsayılanı %15'tir ve üretimde imzalı sözleşmeye göre ayarlanmalıdır. SMTP_HOST, SMTP_FROM_EMAIL ve ilgili kimlik bilgileri tanımlanmadan üretim e-postaları gönderilemez. E-posta doğrulama/şifre sıfırlama akışları SMTP yapılandırmasına bağlıdır. Production Docker/Compose altyapısı ve yerel şifreli yedekleme sidecar'ı hazırlanmıştır ancak canlı sunucuya dağıtım, off-site yedek replikasyonu ve restore tatbikatı yapılmamıştır. Gerçek domain, TLS reverse proxy, SMTP hesabı, yedekleme ve güvenli secret yönetimi operatör tarafından yapılandırılmalıdır. Ürün üretime hazır sertifikasyonu almış değildir.
 
 Detaylı sürüm notları: [Phase 1.9 — Katkıcı kredileri ve hak beyanı geçmişi](docs/PHASE_1_9_CONTRIBUTORS_AND_RIGHTS_HISTORY.md).
 

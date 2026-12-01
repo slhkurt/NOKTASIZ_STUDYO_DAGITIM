@@ -7,7 +7,7 @@ from app.core.config import Settings
 def _production_settings(**overrides):
     values = {
         "app_env": "production",
-        "app_version": "1.8.0",
+        "app_version": "2.7.0",
         "secret_key": "a-secure-random-production-secret-value-0123456789",
         "database_url": "postgresql+psycopg://app:password@db:5432/app",
         "cors_origins": "https://studio.example.com",
