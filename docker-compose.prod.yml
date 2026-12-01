@@ -64,7 +64,9 @@ services:
     networks: [app]
 
   backup:
-    image: postgres:16
+    build:
+      context: .
+      dockerfile: Dockerfile.backup
     restart: unless-stopped
     env_file: .env.production
     environment:
@@ -87,7 +89,9 @@ services:
     networks: [app]
 
   restore:
-    image: postgres:16
+    build:
+      context: .
+      dockerfile: Dockerfile.backup
     profiles: ["manual-ops"]
     env_file: .env.production
     environment:
