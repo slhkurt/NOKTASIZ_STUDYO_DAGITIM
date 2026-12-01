@@ -1,4 +1,4 @@
-# Phase 2.7 — Encrypted backups and guarded recovery
+# Phase 2.7–2.9 — Encrypted backups, monitoring and guarded recovery
 
 ## Included
 
@@ -43,7 +43,9 @@ The restore command requires the exact `RESTORE_CONFIRM=YES` guard and a matchin
 ## Important limitations
 
 - This is a local Docker-volume backup, not off-site disaster recovery. Copy encrypted `.enc` and matching `.enc.hmac` files to a separate provider/location with independent credentials and retention.
-- No automated restore drill, remote replication, alerting, point-in-time recovery/WAL archiving, or immutable/WORM retention is included.
+- CI now performs an isolated real PostgreSQL + media backup/restore drill; this is not a production-host restore exercise.
+- The backup container healthcheck validates the newest local backup's HMAC and age (default maximum age: 36 hours). If SFTP is enabled, it also checks that both remote filenames are reachable on the pinned host.
+- No external alert delivery, point-in-time recovery/WAL archiving, or immutable/WORM retention is included.
 - The backup sidecar shares the host and Docker trust boundary. A host or volume compromise can destroy both production data and local backups.
 - Backups include personal data and uploaded master recordings/artwork. Treat them as confidential personal/copyright material.
 - A backup is only operationally reliable after an operator has performed and documented a restore test.
@@ -65,3 +67,20 @@ The SFTP transfer uses strict host-key checking, public-key authentication, batc
 Use a dedicated remote account restricted to this directory, with no interactive shell where supported. Configure remote retention, quotas, monitoring and access logs on the SFTP host itself. This integration does not provision storage, verify provider-side durability, or automatically delete remote backups. Protect the remote host independently and keep the decryption passphrase outside both backup locations.
 
 The CI suite checks shell syntax and exercises the transfer protocol with a local fake SFTP client. It does not contact a real SFTP host or prove provider-side durability.
+
+
+## Phase 2.9 — Backup health monitoring and restore drill
+
+The backup sidecar has a Docker healthcheck that emits a compact JSON status document and exits non-zero if no complete backup exists, the newest backup exceeds `BACKUP_MAX_AGE_SECONDS` (default 129600 / 36 hours), or its HMAC does not match. If SFTP is enabled, the healthcheck also verifies that the matching encrypted archive and HMAC sidecar can be listed on the pinned remote host. The check does not download the remote file or prove remote media durability.
+
+Inspect status:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml ps backup
+docker inspect --format='{{json .State.Health}}' "$(docker compose --env-file .env.production -f docker-compose.prod.yml ps -q backup)"
+docker compose --env-file .env.production -f docker-compose.prod.yml exec backup /bin/bash /scripts/backup-healthcheck.sh
+```
+
+CI now runs an isolated integration drill using a disposable PostgreSQL 16 container. It creates a database row and media file, creates the encrypted backup, changes/deletes the source data, invokes the guarded restore, and asserts that the original row and media file return. It also confirms that unrelated media files are preserved because restore merges rather than prunes. The CI test uses temporary containers and does not touch a production database.
+
+Health status is suitable for Docker monitoring and external monitoring agents. No email, SMS, Telegram, PagerDuty or other outbound alert transport is configured by this phase; connect the Docker health state to an independently operated alerting system before production.

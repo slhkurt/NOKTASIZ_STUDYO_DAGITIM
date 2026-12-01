@@ -1,7 +1,7 @@
 name: Foundation CI
 on:
   push:
-    branches: [main, phase-0.1-foundation]
+    branches: [main]
   pull_request:
     branches: [main]
 jobs:
@@ -45,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate backup and restore shell scripts
-        run: bash -n scripts/backup-production.sh scripts/backup-loop.sh scripts/backup-entrypoint.sh scripts/restore-production.sh scripts/replicate-backups-sftp.sh scripts/test-sftp-replication.sh
+        run: bash -n scripts/backup-production.sh scripts/backup-loop.sh scripts/backup-entrypoint.sh scripts/restore-production.sh scripts/replicate-backups-sftp.sh scripts/backup-healthcheck.sh scripts/test-sftp-replication.sh scripts/test-backup-healthcheck.sh scripts/test-backup-restore-integration.sh
       - name: Validate production Compose configuration
         run: |
           cp .env.production.example .env.production
@@ -54,3 +54,7 @@ jobs:
         run: docker build -f Dockerfile.backup -t noktasiz-backup:ci .
       - name: Test SFTP replication with a fake server client
         run: bash scripts/test-sftp-replication.sh
+      - name: Test backup health and integrity monitoring
+        run: bash scripts/test-backup-healthcheck.sh
+      - name: Run real PostgreSQL + media backup/restore drill
+        run: bash scripts/test-backup-restore-integration.sh
