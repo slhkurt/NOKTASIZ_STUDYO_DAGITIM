@@ -125,4 +125,4 @@ def test_account_export_is_authenticated_and_excludes_credentials():
     assert data["artists"][0]["stage_name"] == "Export Artist"
     assert "password_hash" not in data["account"]
     assert "sessions" not in data
-    assert "email_action_tokens" in data["excluded"]
+    assert "email action tokens" in data["excluded"]
