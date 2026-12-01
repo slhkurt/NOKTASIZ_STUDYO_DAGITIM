@@ -194,5 +194,7 @@ No platform submission, moderation, release approval, UPC issuance, or royalty c
         zf.writestr(f"{safe_artist}_{safe_release}/cover.jpg", cover_path.read_bytes())
         zf.writestr(f"{safe_artist}_{safe_release}/metadata.json", json.dumps(metadata, ensure_ascii=False, indent=2))
         zf.writestr(f"{safe_artist}_{safe_release}/metadata.csv", csv_buffer.getvalue())
+        if song.lyrics:
+            zf.writestr(f"{safe_artist}_{safe_release}/lyrics.txt", song.lyrics)
         zf.writestr(f"{safe_artist}_{safe_release}/UPLOAD_INSTRUCTIONS.txt", instructions)
     return archive.getvalue()
