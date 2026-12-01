@@ -133,6 +133,28 @@ function Studio({user,onLogout}){
   try{const a=await createArtist({stage_name:artistName});setArtistName("");await load();setSelectedArtist(String(a.id));setNotice("Sanatçı profili oluşturuldu.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
+ async function saveArtistDetails(e){
+  e.preventDefault();if(!selectedArtist)return;setBusy(true);setError("");setNotice("");
+  try{const updated=await updateArtist(selectedArtist,artistDetails);setArtists(current=>current.map(item=>item.id===updated.id?updated:item));setNotice("Sanatçı profili güncellendi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function removeArtist(){
+  if(!selectedArtist||!window.confirm("Bu sanatçı profilini silmek istediğine emin misin? Bu işlem geri alınamaz."))return;
+  setBusy(true);setError("");setNotice("");
+  try{await deleteArtist(selectedArtist);const remaining=await listArtists();setArtists(remaining);setSelectedArtist(String(remaining[0]?.id||""));setNotice("Sanatçı profili silindi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function savePlatformProfile(profileId){
+  setBusy(true);setError("");setNotice("");
+  try{await updateArtistProfile(profileId,{profile_url:editingProfileUrl});setArtistProfiles(await listArtistProfiles());setEditingProfileId(null);setEditingProfileUrl("");setNotice("Platform profili güncellendi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function removePlatformProfile(profileId){
+  if(!window.confirm("Bu platform profil bağlantısını silmek istiyor musun?"))return;
+  setBusy(true);setError("");setNotice("");
+  try{await deleteArtistProfile(profileId);setArtistProfiles(await listArtistProfiles());setNotice("Platform profili silindi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
  async function addSong(e){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   try{const s=await createSong({artist_id:Number(selectedArtist),title:songTitle});setSongTitle("");await load();setSelectedSong(String(s.id));setNotice("Şarkı taslağı oluşturuldu. Şimdi master ve kapak dosyalarını yükleyebilirsin.");}
