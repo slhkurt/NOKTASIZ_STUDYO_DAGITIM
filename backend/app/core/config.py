@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     media_storage_path: str = "./media"
     max_audio_upload_bytes: int = 524288000
     max_cover_upload_bytes: int = 15728640
+    max_artist_image_upload_bytes: int = 5242880
     min_cover_dimension: int = 1400
     public_app_url: str = "http://localhost:5173"
     royalty_commission_rate_bps: int = Field(default=1500, ge=0, le=10000)
