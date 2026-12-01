@@ -5,7 +5,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "NOKTASIZ STÜDYO / DAĞITIM"
     app_env: str = "development"
-    app_version: str = "3.0.0"
+    app_version: str = "3.2.0"
+    single_user_mode: bool = False
+    single_user_email: str | None = None
     api_v1_prefix: str = "/api/v1"
     secret_key: str = "development-only-secret-key-change-before-production-2026"
     access_token_expire_minutes: int = 20
@@ -41,6 +43,8 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_production_settings(self):
         if self.app_env.lower() == "production":
+            if not self.single_user_mode or not self.single_user_email:
+                raise ValueError("Production requires SINGLE_USER_MODE=true and SINGLE_USER_EMAIL for the private artist workspace.")
             if self.secret_key == "development-only-secret-key-change-before-production-2026" or len(self.secret_key) < 32:
                 raise ValueError("Production SECRET_KEY must be a unique random value of at least 32 characters.")
             if not self.database_url.startswith(("postgresql://", "postgresql+psycopg://")):
