@@ -11,6 +11,12 @@ This phase adds a scoped dispute case workflow for song-level royalty split reco
 - Every lifecycle action creates a separate event row. The API exposes event history but provides no update/delete endpoint for events.
 - Cases are owner-scoped in song lists; collaborator lists are limited to cases where that user is a participant.
 
+## Versioned agreement snapshots
+- Each accepted split creation/deletion and invitation create/accept/reject/revoke action records a new song-level version.
+- Each version stores an immutable JSON snapshot of accepted split rows and currently pending invitation reservations, along with actor, revision number, action type and timestamp.
+- Owners can read versions at `GET /api/v1/songs/{song_id}/royalty-agreements/versions`.
+- Historical royalty calculations remain snapshots and are not recalculated when current shares change.
+
 ## API
 - `POST /api/v1/royalty-disputes/songs/{song_id}/disputes`
 - `GET /api/v1/royalty-disputes/songs/{song_id}/disputes`
