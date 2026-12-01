@@ -198,3 +198,67 @@ def test_account_deletion_is_a_cancellable_request_not_immediate_erasure():
     assert cancelled.status_code == 200
     assert client.get("/api/v1/account/deletion-request", headers=headers).json()["request"]["status"] == "cancelled"
     assert client.post("/api/v1/auth/login", json={"email": email, "password": password}).status_code == 200
+
+
+def test_admin_deletion_review_is_role_gated_audited_and_never_erases_account():
+    import uuid
+    from sqlalchemy import update
+    from app.database.session import SessionLocal
+    from app.models.user import User
+
+    suffix = uuid.uuid4().hex[:10]
+    user_email = f"review-user-{suffix}@example.com"
+    admin_email = f"review-admin-{suffix}@example.com"
+    password = "DeletionReviewStrongPassphrase!2026"
+
+    assert client.post("/api/v1/auth/register", json={"email": user_email, "password": password}).status_code == 201
+    user_login = client.post("/api/v1/auth/login", json={"email": user_email, "password": password})
+    user_headers = {"Authorization": f"Bearer {user_login.json()['access_token']}"}
+    created = client.post("/api/v1/account/deletion-request", headers=user_headers, json={
+        "current_password": password,
+        "confirmation": "HESABIMI SİL",
+        "reason": "Kullanıcı hesabını kapatmak istiyor.",
+    })
+    assert created.status_code == 201
+    request_id = created.json()["id"]
+
+    assert client.post("/api/v1/auth/register", json={"email": admin_email, "password": password}).status_code == 201
+    admin_login = client.post("/api/v1/auth/login", json={"email": admin_email, "password": password})
+    admin_user_id = admin_login.json()["user"]["id"]
+    with SessionLocal() as db:
+        db.execute(update(User).where(User.id == admin_user_id).values(role="admin"))
+        db.commit()
+
+    admin_login = client.post("/api/v1/auth/login", json={"email": admin_email, "password": password})
+    admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
+    regular_cannot_list = client.get("/api/v1/admin/deletion-requests", headers=user_headers)
+    assert regular_cannot_list.status_code == 403
+
+    listing = client.get("/api/v1/admin/deletion-requests?status=pending_review", headers=admin_headers)
+    assert listing.status_code == 200
+    item = next(row for row in listing.json()["items"] if row["id"] == request_id)
+    assert item["email"] == user_email
+
+    reviewed = client.post(f"/api/v1/admin/deletion-requests/{request_id}/review", headers=admin_headers, json={
+        "decision": "approve_manual_review",
+        "note": "Kimlik ve saklama yükümlülükleri manuel olarak kontrol edilecek.",
+    })
+    assert reviewed.status_code == 200
+    assert reviewed.json()["status"] == "reviewed_approved"
+    assert "silmez" in reviewed.json()["message"]
+
+    events = client.get(f"/api/v1/admin/deletion-requests/{request_id}/events", headers=admin_headers)
+    assert events.status_code == 200
+    assert [event["event_type"] for event in events.json()["events"]] == ["request_created", "review_approved"]
+    assert events.json()["events"][-1]["actor_user_id"] == admin_user_id
+
+    current = client.get("/api/v1/account/deletion-request", headers=user_headers)
+    assert current.status_code == 200
+    assert current.json()["request"]["status"] == "reviewed_approved"
+    assert client.post("/api/v1/auth/login", json={"email": user_email, "password": password}).status_code == 200
+
+    repeated = client.post(f"/api/v1/admin/deletion-requests/{request_id}/review", headers=admin_headers, json={
+        "decision": "reject",
+        "note": "Tekrar inceleme denemesi.",
+    })
+    assert repeated.status_code == 409

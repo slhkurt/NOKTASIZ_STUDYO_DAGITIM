@@ -1,11 +1,12 @@
 from fastapi import APIRouter
-from app.api.v1.routes import account, analytics, artists, auth, dashboard, distribution, delivery_engine, distribution_jobs, identifiers, health, profiles, royalty_invitations, royalty_disputes, seo, smart_links, songs, system, uploads
+from app.api.v1.routes import account_admin, account, analytics, artists, auth, dashboard, distribution, delivery_engine, distribution_jobs, identifiers, health, profiles, royalty_invitations, royalty_disputes, seo, smart_links, songs, system, uploads
 
 api_router = APIRouter()
 api_router.include_router(health.router, tags=["Health"])
 api_router.include_router(system.router, prefix="/system", tags=["System"])
 api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
 api_router.include_router(account.router, prefix="/account", tags=["Account & Data Rights"])
+api_router.include_router(account_admin.router, prefix="/admin/deletion-requests", tags=["Admin · Account Deletion Review"])
 api_router.include_router(artists.router, prefix="/artists", tags=["Artists"])
 api_router.include_router(songs.router, prefix="/songs", tags=["Songs"])
 api_router.include_router(royalty_invitations.router, prefix="/royalty-invitations", tags=["Royalty Invitations"])

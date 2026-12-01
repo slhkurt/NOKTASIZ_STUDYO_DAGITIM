@@ -29,7 +29,7 @@ from app.models.email_action_token import EmailActionToken
 from app.models.catalog_identifier import CatalogIdentifier
 from app.models.distribution_job import DistributionJob
 
-__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog", "SmartLink", "SmartLinkDestination", "SmartLinkClick", "RoyaltyCalculation", "RoyaltyCalculationItem", "EmailActionToken", "CatalogIdentifier", "DistributionJob", "SongRightsHistory", "SongRoyaltySplit", "RoyaltyCalculationSplit", "RoyaltySplitInvitation", "RoyaltyDispute", "RoyaltyDisputeEvent", "RoyaltyAgreementVersion", "AccountDeletionRequest"]
+__all__ = ["User", "UserSession", "Artist", "Album", "Song", "SongAsset", "SongContributor", "SongRights", "MetadataVersion", "Platform", "DistributionProvider", "DistributionRequest", "DistributionItem", "DistributionEvent", "MetricImportJob", "RevenueReport", "RevenueReportItem", "PlatformMetric", "PlatformArtistProfile", "ArtistProfileVerification", "SeoPlan", "PromotionalContent", "AIGenerationLog", "SmartLink", "SmartLinkDestination", "SmartLinkClick", "RoyaltyCalculation", "RoyaltyCalculationItem", "EmailActionToken", "CatalogIdentifier", "DistributionJob", "SongRightsHistory", "SongRoyaltySplit", "RoyaltyCalculationSplit", "RoyaltySplitInvitation", "RoyaltyDispute", "RoyaltyDisputeEvent", "RoyaltyAgreementVersion", "AccountDeletionRequest", "AccountDeletionEvent"]
 
 from app.models.song_rights_history import SongRightsHistory
 
@@ -40,3 +40,4 @@ from app.models.royalty_dispute import RoyaltyDispute, RoyaltyDisputeEvent
 from app.models.royalty_agreement_version import RoyaltyAgreementVersion
 
 from app.models.account_deletion_request import AccountDeletionRequest
+from app.models.account_deletion_event import AccountDeletionEvent

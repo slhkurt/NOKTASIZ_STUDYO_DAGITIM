@@ -21,3 +21,10 @@ def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
     if not user or not user.is_active:
         raise unauthorized
     return user
+
+
+def get_admin_user(user: User = Depends(get_current_user)) -> User:
+    """Require an explicitly provisioned administrator account."""
+    if user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Bu işlem için yönetici yetkisi gerekiyor.")
+    return user

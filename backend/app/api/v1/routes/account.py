@@ -42,6 +42,7 @@ from app.models.royalty_calculation_split import RoyaltyCalculationSplit
 from app.models.platform_metric import PlatformMetric
 from app.models.user import User
 from app.models.account_deletion_request import AccountDeletionRequest
+from app.models.account_deletion_event import AccountDeletionEvent
 from app.core.security import verify_password
 
 router = APIRouter()
@@ -140,7 +141,7 @@ def get_deletion_request(db: Session = Depends(get_db), user: User = Depends(get
     )
     if not request:
         return {"request": None}
-    return {"request": {"id": request.id, "status": request.status, "reason": request.reason, "created_at": request.created_at, "cancelled_at": request.cancelled_at}}
+    return {"request": {"id": request.id, "status": request.status, "reason": request.reason, "created_at": request.created_at, "cancelled_at": request.cancelled_at, "reviewed_at": request.reviewed_at}}
 
 
 @router.post("/deletion-request", status_code=status.HTTP_201_CREATED)
@@ -159,6 +160,8 @@ def create_deletion_request(payload: AccountDeletionRequestPayload, db: Session 
         raise HTTPException(status_code=409, detail="Zaten değerlendirmede olan bir hesap silme talebin var.")
     request = AccountDeletionRequest(user_id=user.id, status="pending_review", reason=(payload.reason or "").strip() or None)
     db.add(request)
+    db.flush()
+    db.add(AccountDeletionEvent(request_id=request.id, actor_user_id=user.id, event_type="request_created", previous_status=None, new_status="pending_review", note=(payload.reason or "").strip() or None))
     db.commit()
     db.refresh(request)
     return {"id": request.id, "status": request.status, "message": "Hesap silme talebin kaydedildi. Hesabın bu aşamada silinmedi; inceleme ve onay gerekir."}
@@ -174,7 +177,9 @@ def cancel_deletion_request(db: Session = Depends(get_db), user: User = Depends(
     )
     if not request:
         raise HTTPException(status_code=404, detail="İptal edilebilecek bekleyen bir talep bulunamadı.")
+    previous = request.status
     request.status = "cancelled"
     request.cancelled_at = datetime.now(timezone.utc)
+    db.add(AccountDeletionEvent(request_id=request.id, actor_user_id=user.id, event_type="request_cancelled", previous_status=previous, new_status="cancelled", note="Kullanıcı tarafından iptal edildi."))
     db.commit()
     return {"message": "Hesap silme talebin iptal edildi.", "status": request.status}
