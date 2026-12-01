@@ -10,6 +10,8 @@ umask 077
 : "${BACKUP_ENCRYPTION_PASSPHRASE:?BACKUP_ENCRYPTION_PASSPHRASE is required}"
 : "${RESTORE_FILE:?Set RESTORE_FILE to an existing backup filename in /backups}"
 : "${RESTORE_CONFIRM:?Set RESTORE_CONFIRM=YES after taking a current safety backup and stopping application writes}"
+: "${MEDIA_OWNER_UID:=999}"
+: "${MEDIA_OWNER_GID:=999}"
 
 if [[ "$RESTORE_CONFIRM" != "YES" ]]; then
   echo "Restore cancelled: RESTORE_CONFIRM must equal YES." >&2
@@ -54,6 +56,11 @@ fi
 pg_restore --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" --dbname="$PGDATABASE" \
   --clean --if-exists --no-owner --no-acl --exit-on-error "$WORKDIR/database.dump"
 
+if ! [[ "$MEDIA_OWNER_UID" =~ ^[0-9]+$ && "$MEDIA_OWNER_GID" =~ ^[0-9]+$ ]]; then
+  echo "MEDIA_OWNER_UID and MEDIA_OWNER_GID must be numeric." >&2
+  exit 1
+fi
 mkdir -p /media
 cp -a "$WORKDIR/media/." /media/
-echo "Restore completed. Media files were merged into /media; review storage contents before reopening traffic."
+chown -R "$MEDIA_OWNER_UID:$MEDIA_OWNER_GID" /media
+echo "Restore completed. Media files were merged into /media and assigned to the backend media owner; review storage contents before reopening traffic."
