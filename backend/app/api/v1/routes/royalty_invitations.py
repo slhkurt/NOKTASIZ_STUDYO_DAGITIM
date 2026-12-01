@@ -14,6 +14,7 @@ from app.models.royalty_split_invitation import RoyaltySplitInvitation
 from app.models.song import Song
 from app.models.song_royalty_split import SongRoyaltySplit
 from app.models.user import User
+from app.services.royalty_agreements import record_royalty_agreement_version
 from app.schemas.royalty_invitation import RoyaltyInvitationCreate, RoyaltyInvitationRespond
 from app.services.email_delivery import send_email
 
@@ -102,6 +103,8 @@ def create_invitation(
         expires_at=datetime.now(timezone.utc) + timedelta(days=INVITATION_TTL_DAYS),
     )
     db.add(row)
+    db.flush()
+    record_royalty_agreement_version(db, song_id, user.id, "invitation_created")
     db.commit()
     db.refresh(row)
     invitation_url = f"{settings.public_app_url.rstrip('/')}/?royalty_invite={raw_token}"
@@ -156,6 +159,7 @@ def revoke_invitation(
         raise HTTPException(status_code=409, detail="Yalnızca bekleyen davetler iptal edilebilir.")
     row.status = "revoked"
     row.responded_at = datetime.now(timezone.utc)
+    record_royalty_agreement_version(db, song_id, user.id, "invitation_revoked")
     db.commit()
 
 
@@ -191,6 +195,8 @@ def respond_to_invitation(
             share_bps=row.share_bps,
         ))
         row.accepted_by = user.id
+    db.flush()
+    record_royalty_agreement_version(db, row.song_id, user.id, "invitation_accepted" if payload.decision == "accept" else "invitation_rejected")
     db.commit()
     db.refresh(row)
     return {"invitation": _serialize(row), "message": "Davet yanıtınız kaydedildi."}
