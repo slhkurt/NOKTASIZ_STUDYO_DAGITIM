@@ -131,6 +131,12 @@ Stardust Distro (MIT lisanslı, Vue/Firebase tabanlı) referans proje olarak inc
 
 Detaylı sürüm notları: [Phase 1.9 — Katkıcı kredileri ve hak beyanı geçmişi](docs/PHASE_1_9_CONTRIBUTORS_AND_RIGHTS_HISTORY.md).
 
+## Phase 2.5 — Hesap yaşam döngüsü
+- Mevcut şifre doğrulaması ve yeni adrese tek kullanımlık e-posta doğrulama bağlantısıyla e-posta değiştirme; onaydan sonra refresh oturumlarını iptal etme.
+- Sanatçı profil fotoğrafı yükleme, JPEG normalizasyonu, boyut/piksel sınırı, sahiplik kontrollü görüntüleme ve silme.
+- Şifre ve açık metin onayı gerektiren, kullanıcı tarafından iptal edilebilir hesap silme talebi. Bu sürüm hesabı veya katalog/mali kayıtları fiziksel olarak silmez.
+- Ayrıntılar: [Phase 2.5 dokümanı](docs/PHASE_2_5_ACCOUNT_LIFECYCLE.md).
+
 ## Phase 1.9 — Katkıcı kredileri ve hak beyanı geçmişi
 - Şarkı katkıcılarını ekleme, listeleme, güncelleme ve silme API'leri.
 - Katkıcı kredilerinin iç dağıtım manifestine ve ERN taslağındaki SoundRecording Contributor referanslarına aktarılması.
