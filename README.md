@@ -204,3 +204,8 @@ Administrator-only read-only operations dashboard is available at `/admin/operat
 ## Phase 3.2 — Personal Distribution
 
 The product is now documented for a private single-owner artist workspace. Set `SINGLE_USER_MODE=true` and `SINGLE_USER_EMAIL` in the private production environment; the configured email can create the first account and registration closes after that account exists. The authenticated RouteNote handoff endpoint `GET /api/v1/distribution/songs/{song_id}/routenote-package` creates a ZIP with a compatible FLAC/MP3 master, 3000×3000 JPEG artwork and metadata reference sheets. This is a preparation package only: the artist must submit the release manually through RouteNote's website. No external DSP delivery is claimed. See `docs/PHASE_3_2_PERSONAL_DISTRIBUTION.md`.
+
+
+## Android ana ekrana yükleme (PWA)
+
+Frontend, HTTPS üzerinde yayınlandığında PWA olarak kurulabilir. Android Chrome'da uygulama adresini açıp tarayıcı menüsünden **Uygulamayı yükle** veya **Ana ekrana ekle** seçeneğini kullan. Bu bir APK değildir; tarayıcı tabanlı kurulumdur. Service worker yalnızca uygulama kabuğunu ve derlenmiş statik varlıkları önbelleğe alır; kimlik doğrulama/API yanıtları çevrimdışı saklanmaz. Müzik yükleme ve RouteNote paket oluşturma için internet bağlantısı gerekir. RouteNote bağlantısı kullanıcıyı resmi siteye yönlendirir; şifre uygulamaya kaydedilmez ve yayın gönderimi kullanıcı tarafından RouteNote ekranında tamamlanır.

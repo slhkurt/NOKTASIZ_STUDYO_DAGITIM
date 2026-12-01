@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "NOKTASIZ STÜDYO / DAĞITIM",
+  "short_name": "NOKTASIZ",
+  "description": "Kişisel müzik kataloğu ve RouteNote dağıtım hazırlık stüdyosu.",
+  "lang": "tr-TR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101014",
+  "theme_color": "#101014",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
