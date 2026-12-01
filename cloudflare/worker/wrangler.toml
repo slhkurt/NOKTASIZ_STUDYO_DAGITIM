@@ -5,7 +5,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "noktasiz-studyo-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "1dddf749-385f-45d6-8792-3e47bb95752d"
 migrations_dir = "migrations"
 
 [vars]
