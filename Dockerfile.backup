@@ -5,3 +5,5 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /ops
+
+HEALTHCHECK --interval=5m --timeout=30s --start-period=2m --retries=3 CMD ["/bin/bash", "/scripts/backup-healthcheck.sh"]
