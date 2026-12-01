@@ -31,6 +31,14 @@ Production Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTIO
 - POST /api/v1/auth/password-reset/confirm
 - POST /api/v1/auth/password/change
 - GET /api/v1/account/export
+- POST /api/v1/auth/email/change/request
+- POST /api/v1/auth/email/change/confirm
+- POST /api/v1/account/deletion-request
+- GET /api/v1/account/deletion-request
+- POST /api/v1/account/deletion-request/cancel
+- POST /api/v1/uploads/artists/{artist_id}/image
+- GET /api/v1/uploads/artists/{artist_id}/image
+- DELETE /api/v1/uploads/artists/{artist_id}/image
 - POST /api/v1/artists
 - POST /api/v1/songs
 - PATCH /api/v1/songs/{song_id}
@@ -66,6 +74,10 @@ Production Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTIO
 - GET /api/v1/smart-links/public/{slug}
 - GET /api/v1/smart-links/public/{slug}/qr
 
+## Hesap yaşam döngüsü ve sanatçı profil görselleri (2.5)
+
+E-posta değişikliği mevcut şifreyle başlatılır; yeni adrese tek kullanımlık, süreli doğrulama bağlantısı gönderilir. Adres yalnızca bağlantı onaylandığında güncellenir ve tüm refresh oturumları iptal edilir. Sanatçı profil görselleri JPG/PNG/WEBP kabul eder, 5 MB ve piksel sınırlarına tabidir, 512×512 JPEG olarak normalize edilir ve yalnızca profil sahibinin oturumuyla görüntülenebilir. Hesap silme özelliği doğrudan silme yapmaz: şifre ve açık onay metniyle inceleme talebi oluşturur; bekleyen talep kullanıcı tarafından iptal edilebilir. Finansal, telif ve denetim kayıtları için saklama/inceleme politikası belirlenmeden fiziksel silme yapılmaz.
+
 ## Analytics rapor biçimi
 CSV/XLSX ilk sayfasında şu kolonlar beklenir: `ISRC,date,streams,gross_revenue,currency`. Rapor satırları kullanıcının kendi şarkılarına ait ISRC ile eşleştirilir. Eşleşmeyen/bozuk satırlar hata olarak raporlanır; geçerli satırlar içe aktarılabilir. Aynı platform ve kullanıcı için aynı dosyanın SHA-256 özeti ikinci kez içe aktarılamaz.
 
@@ -97,6 +109,7 @@ pytest
 - 1.7: ISRC/UPC kayıt defteri ve kalıcı iç dağıtım işi kuyruğu.
 - 1.8: Yerel, ağ erişimi kapalı DDEX XSD doğrulama servisi, ayrı preflight worker, kuyruk hata durumları, tekrar kuyruğa alma, Docker worker servisi ve sanatçı paneli doğrulama görünümü.
 
+- 2.5: Yeni e-posta adresini doğrulamalı değiştirme, özel sanatçı profil fotoğrafı yükleme ve iptal edilebilir hesap silme inceleme talebi.
 - 2.4: Oturumları iptal ederek güvenli parola değiştirme, sanatçı kataloğu/iş akışları/gelir ve telif kayıtları için kimlik doğrulamalı JSON hesap dışa aktarımı; gizli token ve özel depolama yollarının dışarıda tutulması.
 
 ## Hesap güvenliği ve veri taşınabilirliği (2.4)
