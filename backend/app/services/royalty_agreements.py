@@ -11,6 +11,7 @@ from app.models.song_royalty_split import SongRoyaltySplit
 def record_royalty_agreement_version(db: Session, song_id: int, changed_by: int, change_type: str) -> RoyaltyAgreementVersion:
     # Serialize revision numbering with the same song-row lock used by allocation changes.
     db.scalar(select(Song).where(Song.id == song_id).with_for_update())
+    db.flush()
     latest = db.scalar(select(func.max(RoyaltyAgreementVersion.version_number)).where(
         RoyaltyAgreementVersion.song_id == song_id
     )) or 0
