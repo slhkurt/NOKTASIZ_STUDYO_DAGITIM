@@ -36,6 +36,9 @@ Production Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTIO
 - POST /api/v1/account/deletion-request
 - GET /api/v1/account/deletion-request
 - POST /api/v1/account/deletion-request/cancel
+- GET /api/v1/admin/deletion-requests
+- GET /api/v1/admin/deletion-requests/{request_id}/events
+- POST /api/v1/admin/deletion-requests/{request_id}/review
 - POST /api/v1/uploads/artists/{artist_id}/image
 - GET /api/v1/uploads/artists/{artist_id}/image
 - DELETE /api/v1/uploads/artists/{artist_id}/image
