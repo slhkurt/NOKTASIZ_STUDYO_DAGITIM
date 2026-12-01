@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 umask 077
-BACKUP_DIR=/backups
+: "${BACKUP_DIR:=/backups}"
 : "\${BACKUP_ENCRYPTION_PASSPHRASE:?BACKUP_ENCRYPTION_PASSPHRASE is required}"
 : "\${BACKUP_MAX_AGE_SECONDS:=129600}"
 : "\${BACKUP_SFTP_HOST:=}"
@@ -38,6 +38,10 @@ AGE="$((NOW - MTIME))"
 
 REMOTE_STATUS="disabled"
 if [[ -n "$BACKUP_SFTP_HOST" ]]; then
+  [[ "$BACKUP_SFTP_HOST" =~ ^[A-Za-z0-9.-]+$ ]] || fail "invalid_sftp_host"
+  [[ "$BACKUP_SFTP_USER" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid_sftp_user"
+  [[ "$BACKUP_SFTP_PORT" =~ ^[1-9][0-9]{0,4}$ ]] && (( BACKUP_SFTP_PORT <= 65535 )) || fail "invalid_sftp_port"
+  [[ "$BACKUP_SFTP_REMOTE_DIR" =~ ^/[A-Za-z0-9._/-]+$ && "$BACKUP_SFTP_REMOTE_DIR" != *".."* ]] || fail "invalid_sftp_remote_dir"
   [[ -s "$BACKUP_SFTP_KEY_FILE" && -s "$BACKUP_SFTP_KNOWN_HOSTS_FILE" ]] || fail "sftp_credentials_missing"
   [[ -n "$BACKUP_SFTP_USER" && -n "$BACKUP_SFTP_REMOTE_DIR" ]] || fail "sftp_configuration_incomplete"
   REMOTE_BATCH="$(mktemp)"
