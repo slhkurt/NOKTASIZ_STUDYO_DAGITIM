@@ -43,7 +43,7 @@ def test_artist_platform_profile_can_be_updated_and_deleted_by_owner():
     profile_id = profile.json()["id"]
     updated = client.patch(f"/api/v1/profiles/{profile_id}", headers=headers, json={"profile_url": "https://open.spotify.com/artist/abcdefghij"})
     assert updated.status_code == 200, updated.text
-    assert updated.json()["profile_url"] == "https://open.spotify.com/artist/abcdefghij"
+    assert updated.json()["profile_url"] == "https://open.spotify.com/artist/abcdefghij"\n    assert updated.json()["verification_status"] == "unverified"
     assert client.delete(f"/api/v1/profiles/{profile_id}", headers=headers).status_code == 204
     assert client.get("/api/v1/profiles", headers=headers).json() == []
 
