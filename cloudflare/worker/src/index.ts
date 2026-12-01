@@ -111,7 +111,7 @@ async function handle(request:Request,env:Env){
     return json({access_token:await signJwt(user.id,env),token_type:"bearer",user:userDto(user)},200,{"set-cookie":cookie});
   }
   if(path==="/auth/refresh"&&request.method==="POST"){
-    const cookie=request.headers.get("cookie")||"",refresh=cookie.match(/(?:^|;\\s*)noktasiz_refresh=([^;]+)/)?.[1];
+    const cookie=request.headers.get("cookie")||"",refresh=cookie.match(/(?:^|;\s*)noktasiz_refresh=([^;]+)/)?.[1];
     if(!refresh) return json({detail:"Oturum bulunamadı."},401);
     const session=await env.DB.prepare("SELECT user_id FROM user_sessions WHERE refresh_token_hash=? AND revoked_at IS NULL AND expires_at>?").bind(await digest(decodeURIComponent(refresh)),nowIso()).first<any>();
     if(!session) return json({detail:"Oturum süresi dolmuş."},401);
@@ -120,7 +120,7 @@ async function handle(request:Request,env:Env){
     return json({access_token:await signJwt(user.id,env),user:userDto(user)});
   }
   if(path==="/auth/logout"&&request.method==="POST"){
-    const cookie=request.headers.get("cookie")||"",refresh=cookie.match(/(?:^|;\\s*)noktasiz_refresh=([^;]+)/)?.[1];
+    const cookie=request.headers.get("cookie")||"",refresh=cookie.match(/(?:^|;\s*)noktasiz_refresh=([^;]+)/)?.[1];
     if(refresh) await env.DB.prepare("UPDATE user_sessions SET revoked_at=? WHERE refresh_token_hash=?").bind(nowIso(),await digest(decodeURIComponent(refresh))).run();
     return json({message:"Oturum kapatıldı."},200,{"set-cookie":"noktasiz_refresh=; HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth; Max-Age=0"});
   }
