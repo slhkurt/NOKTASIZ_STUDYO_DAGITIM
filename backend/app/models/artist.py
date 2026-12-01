@@ -16,3 +16,7 @@ class Artist(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
     owner: Mapped["User"] = relationship(back_populates="artists")
+
+    @property
+    def image_url(self) -> str | None:
+        return f"/api/v1/uploads/artists/{self.id}/image" if self.image_key else None
