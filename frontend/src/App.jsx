@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2, Link2 as LinkIcon } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getDDEXSchemaStatus, requeueDistributionJob, getReleaseReadiness, getDistributionPackage, getDDEXErnDraft, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, registerSongIsrc, listSongIdentifiers, listDistributionJobs, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata, listSongContributors, createSongContributor, updateSongContributor, deleteSongContributor, getSongRightsHistory, listSongRoyaltySplits, createSongRoyaltySplit, deleteSongRoyaltySplit, createRoyaltyInvitation, listRoyaltyInvitations, revokeRoyaltyInvitation, respondRoyaltyInvitation, downloadRoyaltyStatement, listSongRoyaltyDisputes, createRoyaltyDispute, getRoyaltyDispute, respondRoyaltyDispute, resolveRoyaltyDispute, withdrawRoyaltyDispute } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getDDEXSchemaStatus, requeueDistributionJob, getReleaseReadiness, getDistributionPackage, getDDEXErnDraft, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, registerSongIsrc, listSongIdentifiers, listDistributionJobs, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata, listSongContributors, createSongContributor, updateSongContributor, deleteSongContributor, getSongRightsHistory, listSongRoyaltySplits, createSongRoyaltySplit, deleteSongRoyaltySplit, createRoyaltyInvitation, listRoyaltyInvitations, revokeRoyaltyInvitation, respondRoyaltyInvitation, downloadRoyaltyStatement, listSongRoyaltyDisputes, createRoyaltyDispute, getRoyaltyDispute, respondRoyaltyDispute, resolveRoyaltyDispute, withdrawRoyaltyDispute, listSongRoyaltyAgreementVersions } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -90,6 +90,7 @@ function Studio({user,onLogout}){
  const [royaltySplits,setRoyaltySplits]=useState([]),[newSplit,setNewSplit]=useState({beneficiary_name:"",role:"producer",share_percent:""});
  const [royaltyInvitations,setRoyaltyInvitations]=useState([]),[newRoyaltyInvite,setNewRoyaltyInvite]=useState({invited_email:"",beneficiary_name:"",role:"producer",share_percent:""}),[latestInvitationUrl,setLatestInvitationUrl]=useState("");
  const [royaltyDisputes,setRoyaltyDisputes]=useState([]),[newDispute,setNewDispute]=useState({split_id:"",subject:"",description:""}),[selectedDispute,setSelectedDispute]=useState(null),[disputeMessage,setDisputeMessage]=useState(""),[disputeResolution,setDisputeResolution]=useState("");
+ const [royaltyAgreementVersions,setRoyaltyAgreementVersions]=useState([]);
  const [royaltyInviteToken,setRoyaltyInviteToken]=useState(()=>new URLSearchParams(window.location.search).get("royalty_invite")||"");
  const [validation,setValidation]=useState(null);
  const [platforms,setPlatforms]=useState([]),[selectedPlatforms,setSelectedPlatforms]=useState([]),[distributionRequests,setDistributionRequests]=useState([]),[integrationStatus,setIntegrationStatus]=useState(null),[ddexSchemaStatus,setDdexSchemaStatus]=useState(null);
@@ -119,6 +120,7 @@ function Studio({user,onLogout}){
   listSongRoyaltySplits(selectedSong).then(setRoyaltySplits).catch(()=>setRoyaltySplits([]));
   listRoyaltyInvitations(selectedSong).then(setRoyaltyInvitations).catch(()=>setRoyaltyInvitations([]));
   listSongRoyaltyDisputes(selectedSong).then(setRoyaltyDisputes).catch(()=>setRoyaltyDisputes([]));
+  listSongRoyaltyAgreementVersions(selectedSong).then(setRoyaltyAgreementVersions).catch(()=>setRoyaltyAgreementVersions([]));
   setSelectedDispute(null);
   setValidation(null);setReleaseReadiness(null);
  },[selectedSong,songs]);
@@ -423,6 +425,11 @@ function Studio({user,onLogout}){
        </div>}
       </div>}
       <p className="helper">Bu merkez dahili kayıt ve iletişim aracıdır; arabuluculuk, tahkim, hukuki karar, hak sahipliği doğrulaması veya otomatik telif payı değişikliği değildir.</p>
+     </section>
+     <section className="rights-history royalty-agreement-history">
+      <div className="metadata-title"><div><h3>Telif anlaşması sürüm geçmişi</h3><p>Pay ve bekleyen davet değişikliklerinin anlık görüntüleri saklanır.</p></div><span className="credits-count">{royaltyAgreementVersions.length} sürüm</span></div>
+      {royaltyAgreementVersions.length===0?<p className="helper">Henüz bir telif anlaşması sürümü oluşturulmadı. İlk pay veya davet kaydıyla otomatik oluşur.</p>:royaltyAgreementVersions.map(item=><article className="agreement-version-row" key={item.id}><div><strong>v{item.version_number} · {({split_created:"Pay eklendi",split_deleted:"Pay silindi",invitation_created:"Davet oluşturuldu",invitation_revoked:"Davet iptal edildi",invitation_accepted:"Davet kabul edildi",invitation_rejected:"Davet reddedildi"})[item.change_type]||item.change_type}</strong><small>{new Date(item.created_at).toLocaleString("tr-TR")} · Kullanıcı #{item.changed_by}</small></div><span>%{(item.snapshot.allocated_share_bps/100).toFixed(2)} ayrılmış · %{(item.snapshot.reserved_share_bps/100).toFixed(2)} bekleyen</span></article>)}
+      <p className="helper">Her sürüm, o andaki kabul edilmiş payları ve bekleyen davet rezervasyonlarını JSON anlık görüntüsü olarak saklar. Geçmiş hesaplamalar geriye dönük değiştirilmez.</p>
      </section>
      <section className="rights-history">
       <div className="metadata-title"><div><h3>Telif beyanı geçmişi</h3><p>Her onay yeni bir kayıt olarak saklanır; önceki beyanlar değiştirilmez.</p></div></div>
