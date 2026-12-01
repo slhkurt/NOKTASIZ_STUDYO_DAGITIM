@@ -2,20 +2,20 @@
 set -Eeuo pipefail
 umask 077
 
-: "\${PGHOST:=db}"
-: "\${PGPORT:=5432}"
-: "\${PGDATABASE:?PGDATABASE is required}"
-: "\${PGUSER:?PGUSER is required}"
-: "\${PGPASSWORD:?PGPASSWORD is required}"
-: "\${BACKUP_ENCRYPTION_PASSPHRASE:?BACKUP_ENCRYPTION_PASSPHRASE is required}"
-: "\${RESTORE_FILE:?Set RESTORE_FILE to an existing backup filename in /backups}"
-: "\${RESTORE_CONFIRM:?Set RESTORE_CONFIRM=YES after taking a current safety backup and stopping application writes}"
+: "${PGHOST:=db}"
+: "${PGPORT:=5432}"
+: "${PGDATABASE:?PGDATABASE is required}"
+: "${PGUSER:?PGUSER is required}"
+: "${PGPASSWORD:?PGPASSWORD is required}"
+: "${BACKUP_ENCRYPTION_PASSPHRASE:?BACKUP_ENCRYPTION_PASSPHRASE is required}"
+: "${RESTORE_FILE:?Set RESTORE_FILE to an existing backup filename in /backups}"
+: "${RESTORE_CONFIRM:?Set RESTORE_CONFIRM=YES after taking a current safety backup and stopping application writes}"
 
 if [[ "$RESTORE_CONFIRM" != "YES" ]]; then
   echo "Restore cancelled: RESTORE_CONFIRM must equal YES." >&2
   exit 1
 fi
-if (( \${#BACKUP_ENCRYPTION_PASSPHRASE} < 32 )); then
+if (( ${#BACKUP_ENCRYPTION_PASSPHRASE} < 32 )); then
   echo "BACKUP_ENCRYPTION_PASSPHRASE must contain at least 32 characters." >&2
   exit 1
 fi
