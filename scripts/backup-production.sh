@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+
+: "${PGHOST:=db}"
+: "${PGPORT:=5432}"
+: "${PGDATABASE:?PGDATABASE is required}"
+: "${PGUSER:?PGUSER is required}"
+: "${PGPASSWORD:?PGPASSWORD is required}"
+: "${BACKUP_ENCRYPTION_PASSPHRASE:?BACKUP_ENCRYPTION_PASSPHRASE is required}"
+: "${BACKUP_RETENTION_DAYS:=30}"
+
+if (( ${#BACKUP_ENCRYPTION_PASSPHRASE} < 32 )); then
+  echo "BACKUP_ENCRYPTION_PASSPHRASE must contain at least 32 characters." >&2
+  exit 1
+fi
+if ! [[ "$BACKUP_RETENTION_DAYS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "BACKUP_RETENTION_DAYS must be a positive integer." >&2
+  exit 1
+fi
+
+BACKUP_DIR=/backups
+mkdir -p "$BACKUP_DIR"
+WORKDIR="$(mktemp -d)"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+OUTPUT="$BACKUP_DIR/noktasiz-$STAMP.tar.gz.enc"
+TEMP_OUTPUT="$OUTPUT.tmp"
+cleanup(){ rm -rf "$WORKDIR"; rm -f "$TEMP_OUTPUT"; }
+trap cleanup EXIT
+
+echo "[$(date -u +%FT%TZ)] Starting encrypted database and media backup."
+pg_dump --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" --dbname="$PGDATABASE" --format=custom --no-owner --no-acl --file="$WORKDIR/database.dump"
+
+# The tar stream contains the PostgreSQL dump and the complete media volume.
+# It is encrypted before it is written to the persistent backup volume.
+tar -czf - -C "$WORKDIR" database.dump -C / media \
+  | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 250000 \
+      -pass env:BACKUP_ENCRYPTION_PASSPHRASE -out "$TEMP_OUTPUT"
+
+mv "$TEMP_OUTPUT" "$OUTPUT"
+chmod 600 "$OUTPUT"
+find "$BACKUP_DIR" -maxdepth 1 -type f -name 'noktasiz-*.tar.gz.enc' -mtime "+$BACKUP_RETENTION_DAYS" -delete
+
+echo "[$(date -u +%FT%TZ)] Backup completed: $(basename "$OUTPUT") ($(du -h "$OUTPUT" | cut -f1))."
