@@ -161,7 +161,7 @@ def create_deletion_request(payload: AccountDeletionRequestPayload, db: Session 
     db.add(request)
     db.commit()
     db.refresh(request)
-    return {"id": request.id, "status": request.status, "message": "Hesap silme talebin inceleme kuyruğuna alındı. Hesabın bu aşamada silinmedi."}
+    return {"id": request.id, "status": request.status, "message": "Hesap silme talebin kaydedildi. Hesabın bu aşamada silinmedi; inceleme ve onay gerekir."}
 
 
 @router.post("/deletion-request/cancel")
