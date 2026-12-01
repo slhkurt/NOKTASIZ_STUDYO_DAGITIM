@@ -96,6 +96,40 @@ def get_release_readiness(song_id: int, db: Session = Depends(get_db), user: Use
     song = _owned_song(db, song_id, user)
     return _readiness(db, song)
 
+@router.get("/songs/{song_id}/routenote-package")
+def download_routenote_package(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Download a personal RouteNote handoff ZIP; never submits externally."""
+    song = _owned_song(db, song_id, user)
+    readiness = _readiness(db, song)
+    if not readiness["ready"]:
+        raise HTTPException(status_code=409, detail={
+            "message": "RouteNote paketi hazırlanamadı; yayın kontrolü tamamlanmadı.",
+            "readiness": readiness,
+        })
+    assets = db.scalars(select(SongAsset).where(SongAsset.song_id == song.id)).all()
+    by_kind = {asset.kind: asset for asset in assets}
+    artist = db.get(Artist, song.artist_id)
+    contributors = db.scalars(
+        select(SongContributor).where(SongContributor.song_id == song.id)
+        .order_by(SongContributor.sort_order, SongContributor.id)
+    ).all()
+    from app.services.routenote_package import build_routenote_package
+    package = build_routenote_package(
+        song=song, artist=artist, audio=by_kind["audio"], cover=by_kind["cover"],
+        contributors=contributors,
+    )
+    safe_title = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in song.title).strip("_")[:80] or "release"
+    return Response(
+        content=package,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="NOKTASIZ-{safe_title}-RouteNote.zip"',
+            "X-NOKTASIZ-External-Delivery": "false",
+            "X-NOKTASIZ-Package-Status": "prepared-not-submitted",
+        },
+    )
+
+
 @router.get("/requests/{request_id}/package")
 def get_distribution_package(request_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     request = db.scalar(select(DistributionRequest).where(

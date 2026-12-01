@@ -190,3 +190,14 @@
 .operations-console .admin-hero .secondary-button{display:inline-flex;align-items:center;gap:8px;margin-top:12px}
 @media(max-width:760px){.operations-grid,.operations-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.operations-table>div{grid-template-columns:52px 1fr;gap:6px}.operations-table small{text-align:left}.operations-card{padding:14px}}
 @media(max-width:420px){.operations-grid,.operations-detail-grid{grid-template-columns:1fr}}
+
+/* Phase 3.2 · personal distributor handoff */
+.personal-distributor-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;align-items:center;padding:20px;border:1px solid var(--border,rgba(148,163,184,.2));border-radius:14px;background:rgba(148,163,184,.04);margin:18px 0}
+.personal-distributor-card h3{font-size:20px;margin:4px 0 8px}
+.personal-distributor-card p{max-width:680px;line-height:1.6}
+.personal-distributor-actions{display:flex;flex-direction:column;gap:10px;min-width:230px}
+.personal-distributor-actions .secondary-button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.personal-upload-steps{padding:18px 0}
+.personal-upload-steps ol{padding-left:22px;color:var(--muted,#9ca3af);line-height:1.9}
+.personal-upload-steps li{padding-left:4px;margin:5px 0}
+@media(max-width:720px){.personal-distributor-card{grid-template-columns:1fr}.personal-distributor-actions{min-width:0}}

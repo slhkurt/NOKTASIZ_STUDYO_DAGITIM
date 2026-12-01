@@ -101,3 +101,52 @@ def test_distribution_rejects_missing_metadata_and_foreign_access():
     response = client.post("/api/v1/distribution/requests", headers=headers, json={"artist_id": artist.json()["id"], "song_id": song.json()["id"], "platform_codes": ["spotify"], "idempotency_key": "incomplete-0001"})
     assert response.status_code == 422
     assert "missing_fields" in response.json()["detail"]
+
+
+def test_routenote_package_contains_uploadable_flac_artwork_and_metadata():
+    from io import BytesIO
+    from zipfile import ZipFile
+    import json
+
+    email = "routenote-package-owner@example.com"
+    assert client.post("/api/v1/auth/register", json={"email": email, "password": "StrongPassphrase!2026"}).status_code == 201
+    login = client.post("/api/v1/auth/login", json={"email": email, "password": "StrongPassphrase!2026"})
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    artist = client.post("/api/v1/artists", headers=headers, json={"stage_name": "NOKTASIZ"})
+    artist_id = artist.json()["id"]
+    song_payload = {
+        "artist_id": artist_id, "title": "RouteNote Package Test", "genre": "Rap", "language": "tr",
+        "release_date": "2026-12-20", "composer": "NOKTASIZ", "lyricist": "NOKTASIZ",
+        "producer": "NOKTASIZ", "label": "NOKTASIZ", "copyright_owner": "NOKTASIZ",
+        "phonogram_copyright": "NOKTASIZ", "copyright_notice": "NOKTASIZ"
+    }
+    song = client.post("/api/v1/songs", headers=headers, json=song_payload)
+    assert song.status_code == 201, song.text
+    song_id = song.json()["id"]
+    audio = client.post("/api/v1/uploads/audio", headers=headers, data={"song_id": song_id},
+        files={"file": ("master.wav", wav_bytes(), "audio/wav")})
+    assert audio.status_code == 201, audio.text
+    cover = client.post("/api/v1/uploads/cover", headers=headers, data={"song_id": song_id},
+        files={"file": ("cover.png", cover_bytes(), "image/png")})
+    assert cover.status_code == 201, cover.text
+    rights = client.post(f"/api/v1/songs/{song_id}/rights", headers=headers, json={
+        "owner_confirmation": True, "distribution_permission": True, "samples_cleared": True,
+        "beats_licensed": True, "contract_version": "personal-release-1.0"
+    })
+    assert rights.status_code == 201, rights.text
+
+    response = client.get(f"/api/v1/distribution/songs/{song_id}/routenote-package", headers=headers)
+    assert response.status_code == 200, response.text
+    assert response.headers["x-noktasiz-external-delivery"] == "false"
+    with ZipFile(BytesIO(response.content)) as archive:
+        names = archive.namelist()
+        audio_name = next(name for name in names if name.endswith("/audio.flac"))
+        cover_name = next(name for name in names if name.endswith("/cover.jpg"))
+        metadata_name = next(name for name in names if name.endswith("/metadata.json"))
+        assert archive.read(audio_name).startswith(b"fLaC")
+        assert archive.read(cover_name)[:2] == bytes((255, 216))
+        metadata = json.loads(archive.read(metadata_name))
+        assert metadata["submission_status"] == "not_submitted"
+        assert metadata["track"]["sample_rate"] == 44100
+        assert metadata["track"]["channels"] == 2
+        assert any(name.endswith("/UPLOAD_INSTRUCTIONS.txt") for name in names)

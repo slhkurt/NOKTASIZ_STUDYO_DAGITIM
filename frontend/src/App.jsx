@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminOperations from "./AdminOperations";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2, Link2 as LinkIcon } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, updateArtist, deleteArtist, createArtistProfile, updateArtistProfile, deleteArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getDDEXSchemaStatus, requeueDistributionJob, getReleaseReadiness, getDistributionPackage, getDDEXErnDraft, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, registerSongIsrc, listSongIdentifiers, listDistributionJobs, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata, listSongContributors, createSongContributor, updateSongContributor, deleteSongContributor, getSongRightsHistory, listSongRoyaltySplits, createSongRoyaltySplit, deleteSongRoyaltySplit, createRoyaltyInvitation, listRoyaltyInvitations, revokeRoyaltyInvitation, respondRoyaltyInvitation, downloadRoyaltyStatement, listSongRoyaltyDisputes, createRoyaltyDispute, getRoyaltyDispute, respondRoyaltyDispute, resolveRoyaltyDispute, withdrawRoyaltyDispute, listSongRoyaltyAgreementVersions, changePassword, exportAccountData, requestEmailChange, confirmEmailChange, createAccountDeletionRequest, getAccountDeletionRequest, cancelAccountDeletionRequest, uploadArtistImage, getArtistImage, deleteArtistImage, listAdminDeletionRequests, listAdminDeletionRequestEvents, reviewAdminDeletionRequest } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, updateArtist, deleteArtist, createArtistProfile, updateArtistProfile, deleteArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getDDEXSchemaStatus, requeueDistributionJob, getReleaseReadiness, getDistributionPackage, getDDEXErnDraft, getRouteNotePackage, getSystemStatus, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, registerSongIsrc, listSongIdentifiers, listDistributionJobs, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata, listSongContributors, createSongContributor, updateSongContributor, deleteSongContributor, getSongRightsHistory, listSongRoyaltySplits, createSongRoyaltySplit, deleteSongRoyaltySplit, createRoyaltyInvitation, listRoyaltyInvitations, revokeRoyaltyInvitation, respondRoyaltyInvitation, downloadRoyaltyStatement, listSongRoyaltyDisputes, createRoyaltyDispute, getRoyaltyDispute, respondRoyaltyDispute, resolveRoyaltyDispute, withdrawRoyaltyDispute, listSongRoyaltyAgreementVersions, changePassword, exportAccountData, requestEmailChange, confirmEmailChange, createAccountDeletionRequest, getAccountDeletionRequest, cancelAccountDeletionRequest, uploadArtistImage, getArtistImage, deleteArtistImage, listAdminDeletionRequests, listAdminDeletionRequestEvents, reviewAdminDeletionRequest } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
   const [mode,setMode]=useState("login");
+  const [registrationEnabled,setRegistrationEnabled]=useState(true);
+  useEffect(()=>{getSystemStatus().then(status=>{setRegistrationEnabled(Boolean(status.registration_enabled));if(!status.registration_enabled)setMode("login");}).catch(()=>{});},[]);
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [busy,setBusy]=useState(false);
@@ -16,7 +18,7 @@ function AuthScreen({ onAuthenticated }) {
     try {
       if(mode==="register"){
         await registerAccount({email,password});
-        setMode("login");setPassword("");
+        setMode("login");setPassword("");setRegistrationEnabled(false);
         setNotice("Hesabın oluşturuldu. Giriş yapmadan önce e-posta doğrulama bağlantısını kontrol et.");
         return;
       }
@@ -50,7 +52,8 @@ function AuthScreen({ onAuthenticated }) {
     </form>
     {needsVerification&&<button className="text-button" disabled={busy||!email} onClick={resend}>Doğrulama e-postasını yeniden gönder</button>}
     {mode==="login"&&<button className="text-button" onClick={()=>{setMode("forgot");setError("");setNotice("");}}>Şifremi unuttum</button>}
-    <button className="text-button" onClick={()=>{setMode(mode==="login"?"register":"login");setError("");setNotice("");setPassword("");}}>{mode==="login"?"Hesabın yok mu? Ücretsiz kayıt ol":"Giriş ekranına dön"}</button>
+    {registrationEnabled&&<button className="text-button" onClick={()=>{setMode(mode==="login"?"register":"login");setError("");setNotice("");setPassword("");}}>{mode==="login"?"Hesabın yok mu? Ücretsiz kayıt ol":"Giriş ekranına dön"}</button>}
+    {!registrationEnabled&&<p className="helper">Özel sanatçı stüdyosu · Yeni hesap kaydı kapalı</p>}
   </section>;
 }
 
@@ -311,6 +314,16 @@ function Studio({user,onLogout}){
    setNotice("İç dağıtım metadata manifesti indirildi. Bu dosya DDEX ERN mesajı değildir ve platforma teslimat yapmaz.");
   }catch(e){setError(explain(e));}finally{setBusy(false);}
  }
+ async function downloadRouteNotePackage(){
+  if(!selectedSong)return;setBusy(true);setError("");setNotice("");
+  try{
+   const blob=await getRouteNotePackage(selectedSong);
+   const url=URL.createObjectURL(blob);const link=document.createElement("a");
+   link.href=url;link.download="NOKTASIZ-RouteNote-upload-kit.zip";
+   document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+   setNotice("RouteNote yükleme paketi hazırlandı ve indirildi. Henüz RouteNote'a veya müzik platformlarına gönderilmedi.");
+  }catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
  async function downloadDDEXDraft(requestId){
   setBusy(true);setError("");setNotice("");
   try{
@@ -490,16 +503,18 @@ function Studio({user,onLogout}){
    </>}
   </section>
 
-  <section className="panel distribution-panel">
-   <div className="panel-heading"><div><span className="step">04</span><h2>Dağıtım merkezi</h2></div><Radio/></div>
-   <p className="muted distribution-note">Hazır olan şarkını hedef platformlar için NOKTASIZ incelemesine gönderebilirsin. Bu işlem platformlara otomatik teslimat yapmaz.</p>
-   {ddexSchemaStatus&&<div className={ddexSchemaStatus.schema_file_available?"ddex-schema-status schema-ready":"ddex-schema-status schema-missing"}><strong>ERN {ddexSchemaStatus.schema_version} XSD: {ddexSchemaStatus.schema_file_available?"Yüklü ve yerel doğrulamaya hazır":"Şema dosyası bekleniyor"}</strong><small>{ddexSchemaStatus.schema_file_available?"Kuyruk işçisi XML yapısını yerel şemaya göre denetler. Yayın profili ve DSP kabulü ayrıca değerlendirilir.":"Resmî DDEX ERN 4.3.2 XSD paketini ve AVS XSD dosyasını lisans koşullarına uygun şekilde ddex-schemas/ern432 dizinine yerleştirip DDEX_ERN_XSD_PATH ayarını yapılandırın."}</small></div>}
-   <div className="readiness-actions"><button className="secondary-button" type="button" disabled={busy||!selected} onClick={checkReleaseReadiness}>Yayın uygunluğunu kontrol et</button>{releaseReadiness&&String(releaseReadiness.song_id)===String(selectedSong)&&<span className={releaseReadiness.ready?"readiness-ok":"readiness-pending"}>{releaseReadiness.ready?"Kontrol başarılı":"Eksikler var"}</span>}</div>{releaseReadiness&&String(releaseReadiness.song_id)===String(selectedSong)&&<div className="readiness-result"><strong>{releaseReadiness.ready?"İç incelemeye hazır":"Düzeltilmesi gerekenler"}</strong>{releaseReadiness.missing_fields?.length>0&&<p>Eksik alanlar: {releaseReadiness.missing_fields.join(", ")}</p>}{releaseReadiness.errors?.map((item,index)=><p key={"e"+index}>{item}</p>)}{releaseReadiness.warnings?.map((item,index)=><p key={"w"+index}>Uyarı: {item}</p>)}</div>}<div className="platform-grid">{platforms.map(platform=><label className="platform-choice" key={platform.code}><input type="checkbox" checked={selectedPlatforms.includes(platform.code)} onChange={e=>setSelectedPlatforms(prev=>e.target.checked?[...prev,platform.code]:prev.filter(code=>code!==platform.code))}/><span>{platform.name}</span></label>)}</div>
-   <button className="primary-button" disabled={busy||!selected||selectedPlatforms.length===0} onClick={submitDistribution}>İç inceleme talebi oluştur</button>
-   <div className="request-list"><strong>Dağıtım taleplerim</strong>{distributionRequests.length===0?<p className="helper">Henüz dağıtım talebin yok.</p>:distributionRequests.map(request=><article className="request-row" key={request.id}><div><b>Talep #{request.id}</b><small>{request.items.map(item=>item.platform_name).join(" · ")}</small><span>{request.status==="pending_review"?"NOKTASIZ iç incelemesinde":request.status==="cancelled"?"İptal edildi":request.status}</span></div><div className="request-actions">{request.status==="pending_review"&&<button className="text-button" type="button" disabled={busy} onClick={()=>cancelDistribution(request.id)}>İptal et</button>}<button className="text-button" type="button" disabled={busy} onClick={()=>downloadDeliveryPackage(request.id)}>Manifest indir</button><button className="text-button" type="button" disabled={busy} onClick={()=>downloadDDEXDraft(request.id)}>DDEX XML taslağı</button><button className="text-button" type="button" disabled={busy} onClick={()=>showDistributionJobs(request.id)}>Kuyruk durumu</button></div>{queueJobs[request.id]&&<div className="queue-job-list">{queueJobs[request.id].map(job=><div className="queue-job-entry" key={job.id}><small>Platform kalemi #{job.item_id} · {({queued_for_preflight:"Ön kontrol kuyruğunda",processing:"Kontrol ediliyor",blocked_metadata:"Metadata eksik",blocked_schema_missing:"XSD dosyası eksik",xsd_validation_failed:"XSD doğrulaması başarısız",xsd_valid_pending_profile_review:"XSD doğrulandı · Profil incelemesi bekliyor",worker_error:"İşçi hatası"}[job.status]||job.status)} · Deneme {job.attempt_count}/{job.max_attempts}</small>{job.last_error&&<small className="queue-error">{job.last_error}</small>}{["blocked_metadata","blocked_schema_missing","xsd_validation_failed","worker_error"].includes(job.status)&&<button className="text-button" type="button" disabled={busy} onClick={()=>retryPreflightJob(request.id,job.id)}>Tekrar ön kontrole al</button>}</div>)}</div>}</article>)}</div>
-   <p className="distribution-disclaimer">DDEX XML dosyası kurum içi taslaktır. Yerel XSD doğrulaması etkin olsa bile ERN yayın profili, lisans, hak kontrolü ve DSP kabulü ayrıca gereklidir. Gerçek platform teslimatı devre dışıdır.</p>
+  <section className="panel distribution-panel personal-distribution-panel">
+   <div className="panel-heading"><div><span className="step">04</span><h2>Kişisel müzik dağıtımı</h2></div><Radio/></div>
+   <p className="muted distribution-note">Bu stüdyo yalnızca NOKTASIZ yayınlarını yönetir. Önce seçili parçanın teknik ve hak kontrollerini tamamla; ardından RouteNote için gerçek ses ve kapak dosyalarını içeren yükleme paketini hazırla.</p>
+   <div className="personal-distributor-card">
+    <div><p className="eyebrow">İLK DAĞITIM KANALI</p><h3>RouteNote Free</h3><p className="muted">Ücretsiz dağıtım · Güncel RouteNote koşullarına göre net gelirin %85'i sanatçıya kalır. Hesap sözleşmesini ve ödeme koşullarını göndermeden önce tekrar kontrol et.</p></div>
+    <div className="personal-distributor-actions"><button className="primary-button" type="button" disabled={busy||!selected} onClick={downloadRouteNotePackage}>RouteNote yükleme paketini indir</button><a className="secondary-button" href="https://www.routenote.com/" target="_blank" rel="noreferrer">RouteNote web sitesini aç ↗</a></div>
+   </div>
+   <div className="readiness-actions"><button className="secondary-button" type="button" disabled={busy||!selected} onClick={checkReleaseReadiness}>Seçili yayını kontrol et</button>{releaseReadiness&&String(releaseReadiness.song_id)===String(selectedSong)&&<span className={releaseReadiness.ready?"readiness-ok":"readiness-pending"}>{releaseReadiness.ready?"Hazırlık kontrolü başarılı":"Eksikler var"}</span>}</div>
+   {releaseReadiness&&String(releaseReadiness.song_id)===String(selectedSong)&&<div className="readiness-result"><strong>{releaseReadiness.ready?"Paket hazırlanabilir":"Düzeltilmesi gerekenler"}</strong>{releaseReadiness.missing_fields?.length>0&&<p>Eksik alanlar: {releaseReadiness.missing_fields.join(", ")}</p>}{releaseReadiness.errors?.map((item,index)=><p key={"e"+index}>{item}</p>)}{releaseReadiness.warnings?.map((item,index)=><p key={"w"+index}>Uyarı: {item}</p>)}</div>}
+   <div className="personal-upload-steps"><strong>Yükleme sırası</strong><ol><li>Paketi indir ve ZIP dosyasını masaüstü bilgisayarında aç.</li><li>RouteNote hesabına web tarayıcısından giriş yapıp yeni single oluştur.</li><li>Ses dosyasını ve 3000 × 3000 kapak görselini ayrı ayrı yükle.</li><li>metadata.csv ve metadata.json dosyalarını referans alarak form alanlarını doldur.</li><li>Spotify, Apple Music, YouTube Music, TikTok ve Instagram/Facebook mağazalarını RouteNote hesabında seç ve son kontrolü yap.</li><li>RouteNote moderasyonuna gönder; onay ve yayın bağlantılarını bu stüdyodaki yayın kaydına sonradan ekle.</li></ol></div>
+   <p className="distribution-disclaimer">Önemli: RouteNote Android uygulaması üzerinden yayın oluşturma şu an desteklenmiyor; web sitesini masaüstü tarayıcıdan kullan. İndirilen ZIP yalnızca hazırlık paketidir; bu uygulama RouteNote hesabına giriş yapmaz, senin adına sözleşme kabul etmez ve platformlara otomatik teslimat gerçekleştirmez. RouteNote CSV/JSON dosyaları yalnızca bilgi amaçlıdır; metadata'yı web formuna kendin girmelisin.</p>
   </section>
-
 
   <section className="panel profile-panel">
    <div className="panel-heading"><div><span className="step">06</span><h2>Sanatçı platform profilleri</h2></div><Music2/></div>
@@ -555,7 +570,7 @@ function Studio({user,onLogout}){
    <div className="import-history"><strong>Son rapor aktarımları</strong>{importJobs.length===0?<small>Henüz rapor aktarımı yok.</small>:importJobs.slice(0,5).map(job=><div key={job.id}><span>#{job.id} · {job.file_name}</span><b>{job.rows_imported}/{job.rows_total} · {job.status}</b></div>)}</div>
   </section>
   <div className="trust-note"><ShieldCheck size={17}/><span>Dosyalar özel depolamada saklanır. Yüklenen dosyalar yalnızca yetkili hesabın tarafından erişilebilir. Bu aşama müzik platformlarına dağıtım yapmaz.</span></div>
-  <footer>NOKTASIZ STÜDYO · Ücretsiz sanatçı hesabı · v2.7.0</footer>
+  <footer>NOKTASIZ STÜDYO · Ücretsiz sanatçı hesabı · v3.2.0</footer>
  </div>;
 }
 

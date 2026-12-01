@@ -7,7 +7,9 @@ from app.core.config import Settings
 def _production_settings(**overrides):
     values = {
         "app_env": "production",
-        "app_version": "2.7.0",
+        "app_version": "3.2.0",
+        "single_user_mode": True,
+        "single_user_email": "owner@example.com",
         "secret_key": "a-secure-random-production-secret-value-0123456789",
         "database_url": "postgresql+psycopg://app:password@db:5432/app",
         "cors_origins": "https://studio.example.com",
@@ -28,6 +30,8 @@ def test_production_settings_accept_explicit_secure_configuration():
 @pytest.mark.parametrize(
     "overrides",
     [
+        {"single_user_mode": False},
+        {"single_user_email": None},
         {"secret_key": "development-only-secret-key-change-before-production-2026"},
         {"database_url": "sqlite:///./local.db"},
         {"database_url": "mysql://app:password@db/app"},

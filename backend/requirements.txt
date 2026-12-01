@@ -16,3 +16,4 @@ openpyxl>=3.1,<4
 qrcode[pil]>=8,<9
 
 lxml>=5,<7
+soundfile>=0.12,<1

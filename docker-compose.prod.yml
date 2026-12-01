@@ -23,7 +23,7 @@ services:
     env_file: .env.production
     environment:
       APP_ENV: production
-      APP_VERSION: ${APP_VERSION:-3.0.0}
+      APP_VERSION: ${APP_VERSION:-3.2.0}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       MEDIA_STORAGE_PATH: /app/media
       BACKUP_DIR: /backups
@@ -54,7 +54,7 @@ services:
     env_file: .env.production
     environment:
       APP_ENV: production
-      APP_VERSION: ${APP_VERSION:-3.0.0}
+      APP_VERSION: ${APP_VERSION:-3.2.0}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       MEDIA_STORAGE_PATH: /app/media
       DDEX_ERN_XSD_PATH: ${DDEX_ERN_XSD_PATH:-/app/ddex-schemas/ern432/release-notification.xsd}
