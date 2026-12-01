@@ -2,15 +2,15 @@
 set -Eeuo pipefail
 umask 077
 
-: "\${PGHOST:=db}"
-: "\${PGPORT:=5432}"
-: "\${PGDATABASE:?PGDATABASE is required}"
-: "\${PGUSER:?PGUSER is required}"
-: "\${PGPASSWORD:?PGPASSWORD is required}"
-: "\${BACKUP_ENCRYPTION_PASSPHRASE:?BACKUP_ENCRYPTION_PASSPHRASE is required}"
-: "\${BACKUP_RETENTION_DAYS:=30}"
+: "${PGHOST:=db}"
+: "${PGPORT:=5432}"
+: "${PGDATABASE:?PGDATABASE is required}"
+: "${PGUSER:?PGUSER is required}"
+: "${PGPASSWORD:?PGPASSWORD is required}"
+: "${BACKUP_ENCRYPTION_PASSPHRASE:?BACKUP_ENCRYPTION_PASSPHRASE is required}"
+: "${BACKUP_RETENTION_DAYS:=30}"
 
-if (( \${#BACKUP_ENCRYPTION_PASSPHRASE} < 32 )); then
+if (( ${#BACKUP_ENCRYPTION_PASSPHRASE} < 32 )); then
   echo "BACKUP_ENCRYPTION_PASSPHRASE must contain at least 32 characters." >&2
   exit 1
 fi
