@@ -349,6 +349,13 @@ function Studio({user,onLogout}){
     <form className="inline-form" onSubmit={addArtist}><input required maxLength="120" value={artistName} onChange={e=>setArtistName(e.target.value)} placeholder="Sanatçı adın"/><button className="primary-button" disabled={busy||!artistName.trim()}><Plus size={16}/> Oluştur</button></form>
     <div className="select-wrap"><label>Aktif sanatçı</label><select value={selectedArtist} onChange={e=>setSelectedArtist(e.target.value)}><option value="">Sanatçı seç</option>{artists.map(a=><option key={a.id} value={a.id}>{a.stage_name}</option>)}</select></div>
     <p className="helper">{artists.length} sanatçı profili</p>
+    {selectedArtistRecord&&<form className="artist-details-form" onSubmit={saveArtistDetails}>
+     <h3>Profil bilgilerini düzenle</h3>
+     <label>Sanatçı adı<input required maxLength="120" value={artistDetails.stage_name} onChange={e=>setArtistDetails(v=>({...v,stage_name:e.target.value}))}/></label>
+     <label>Biyografi<textarea rows="3" maxLength="5000" value={artistDetails.biography} onChange={e=>setArtistDetails(v=>({...v,biography:e.target.value}))} placeholder="Sanatçı biyografisi"/></label>
+     <div className="artist-details-grid"><label>Müzik türü<input maxLength="80" value={artistDetails.genre} onChange={e=>setArtistDetails(v=>({...v,genre:e.target.value}))} placeholder="Rap, Pop…"/></label><label>Ülke kodu<input maxLength="2" value={artistDetails.country} onChange={e=>setArtistDetails(v=>({...v,country:e.target.value.toUpperCase()}))} placeholder="TR"/></label><label>Dil<input maxLength="10" value={artistDetails.language} onChange={e=>setArtistDetails(v=>({...v,language:e.target.value}))} placeholder="tr"/></label></div>
+     <div className="artist-profile-actions"><button className="primary-button" disabled={busy||!artistDetails.stage_name.trim()}>Profili kaydet</button><button className="danger-button" type="button" disabled={busy} onClick={removeArtist}>Sanatçı profilini sil</button></div>
+    </form>}
    </section>
    <section className="panel"><div className="panel-heading"><div><span className="step">02</span><h2>Şarkı kataloğu</h2></div><Disc3/></div>
     <form className="inline-form" onSubmit={addSong}><input required maxLength="200" value={songTitle} onChange={e=>setSongTitle(e.target.value)} placeholder="Şarkı adı"/><button className="primary-button" disabled={busy||!selectedArtist||!songTitle.trim()}><Plus size={16}/> Ekle</button></form>
