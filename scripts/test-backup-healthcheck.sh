@@ -17,4 +17,9 @@ printf 'tampered' >> "$BACKUP"
 if BACKUP_ENCRYPTION_PASSPHRASE="$PASS" BACKUP_MAX_AGE_SECONDS=300 bash "$ROOT/scripts/backup-healthcheck.sh" >/dev/null 2>&1; then
   echo "Tampered backup unexpectedly passed health check." >&2; exit 1
 fi
+# An old but authentic backup must be marked stale.
+touch -d '2 hours ago' "$BACKUP"
+if BACKUP_ENCRYPTION_PASSPHRASE="$PASS" BACKUP_MAX_AGE_SECONDS=300 BACKUP_DIR="$TMP/backups" bash "$ROOT/scripts/backup-healthcheck.sh" >/dev/null 2>&1; then
+  echo "Stale backup unexpectedly passed health check." >&2; exit 1
+fi
 echo "Backup health checks passed."
