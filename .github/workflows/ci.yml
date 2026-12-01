@@ -46,3 +46,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate backup and restore shell scripts
         run: bash -n scripts/backup-production.sh scripts/backup-loop.sh scripts/restore-production.sh
+      - name: Validate production Compose configuration
+        run: |
+          cp .env.production.example .env.production
+          docker compose --env-file .env.production -f docker-compose.prod.yml config --quiet
+      - name: Build backup operations image
+        run: docker build -f Dockerfile.backup -t noktasiz-backup:ci .
