@@ -48,3 +48,20 @@ The restore command requires the exact `RESTORE_CONFIRM=YES` guard and a matchin
 - Backups include personal data and uploaded master recordings/artwork. Treat them as confidential personal/copyright material.
 - A backup is only operationally reliable after an operator has performed and documented a restore test.
 - This phase does not deploy the application to a live host or connect an external storage provider.
+
+
+## Phase 2.8 — Optional off-site SFTP replication
+
+The backup sidecar can optionally copy each newly created encrypted archive and its matching HMAC sidecar to an independently administered SFTP server. It is disabled when `BACKUP_SFTP_HOST` is empty; local backups continue to work as before.
+
+1. Configure `BACKUP_SFTP_HOST`, `BACKUP_SFTP_USER`, `BACKUP_SFTP_PORT` and the pre-created `BACKUP_SFTP_REMOTE_DIR` in the host-only `.env.production` file.
+2. Put a dedicated private key at `secrets/backup-sftp/sftp_identity` (mode `0600`) and an independently verified SSH host-key entry at `secrets/backup-sftp/known_hosts` (mode `0644`). This directory is mounted read-only into the backup container.
+3. Obtain the host-key fingerprint over an independent trusted channel. Do not trust a key obtained only by unauthenticated `ssh-keyscan`.
+4. Recreate the backup service: `docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build backup`.
+5. Confirm the log says `Off-site SFTP replication completed` and verify both files exist on the remote server.
+
+The SFTP transfer uses strict host-key checking, public-key authentication, batch mode and a 20-second connection timeout. It uploads to temporary remote names, publishes the HMAC sidecar first, and renames the encrypted archive last so the final archive name is not exposed until both uploads complete. Only ciphertext and its HMAC are transferred; the encryption passphrase is never sent to SFTP. If remote replication fails, the local backup is retained and the backup run reports failure. The next scheduled run does not automatically replay older failed uploads: operators must manually retry the affected archive with `docker compose ... exec backup /bin/bash /scripts/replicate-backups-sftp.sh /backups/<archive>.enc`.
+
+Use a dedicated remote account restricted to this directory, with no interactive shell where supported. Configure remote retention, quotas, monitoring and access logs on the SFTP host itself. This integration does not provision storage, verify provider-side durability, or automatically delete remote backups. Protect the remote host independently and keep the decryption passphrase outside both backup locations.
+
+The CI suite checks shell syntax and exercises the transfer protocol with a local fake SFTP client. It does not contact a real SFTP host or prove provider-side durability.

@@ -23,7 +23,7 @@ services:
     env_file: .env.production
     environment:
       APP_ENV: production
-      APP_VERSION: ${APP_VERSION:-2.7.0}
+      APP_VERSION: ${APP_VERSION:-2.8.0}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       MEDIA_STORAGE_PATH: /app/media
       DDEX_ERN_XSD_PATH: ${DDEX_ERN_XSD_PATH:-/app/ddex-schemas/ern432/release-notification.xsd}
@@ -51,7 +51,7 @@ services:
     env_file: .env.production
     environment:
       APP_ENV: production
-      APP_VERSION: ${APP_VERSION:-2.7.0}
+      APP_VERSION: ${APP_VERSION:-2.8.0}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       MEDIA_STORAGE_PATH: /app/media
       DDEX_ERN_XSD_PATH: ${DDEX_ERN_XSD_PATH:-/app/ddex-schemas/ern432/release-notification.xsd}
@@ -78,11 +78,18 @@ services:
       BACKUP_ENCRYPTION_PASSPHRASE: ${BACKUP_ENCRYPTION_PASSPHRASE:?Set BACKUP_ENCRYPTION_PASSPHRASE in .env.production}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
       BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_SFTP_HOST: ${BACKUP_SFTP_HOST:-}
+      BACKUP_SFTP_USER: ${BACKUP_SFTP_USER:-}
+      BACKUP_SFTP_PORT: ${BACKUP_SFTP_PORT:-22}
+      BACKUP_SFTP_REMOTE_DIR: ${BACKUP_SFTP_REMOTE_DIR:-}
+      BACKUP_SFTP_KEY_FILE: /run/backup-secrets/sftp_identity
+      BACKUP_SFTP_KNOWN_HOSTS_FILE: /run/backup-secrets/known_hosts
     command: ["/bin/bash", "/scripts/backup-entrypoint.sh"]
     volumes:
       - backup_data:/backups
       - media_data:/media
       - ./scripts:/scripts:ro
+      - ./secrets/backup-sftp:/run/backup-secrets:ro
     depends_on:
       db:
         condition: service_healthy
