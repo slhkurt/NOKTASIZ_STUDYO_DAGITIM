@@ -33,7 +33,7 @@ docker run --rm --network "$NETWORK" \
   -e PGHOST=db -e PGPORT=5432 -e PGDATABASE=noktasiz_test -e PGUSER=noktasiz_test -e PGPASSWORD="$PGPASS" \
   -e BACKUP_ENCRYPTION_PASSPHRASE="$PASS" -e RESTORE_FILE="$(basename "$ARCHIVE")" -e RESTORE_CONFIRM=YES \
   -v "$TMP/backups:/backups:ro" -v "$TMP/media:/media" -v "$ROOT/scripts:/scripts:ro" \
-  noktasiz-backup:ci
+  noktasiz-backup:ci /bin/bash /scripts/restore-production.sh
 VALUE="$(docker exec -e PGPASSWORD="$PGPASS" "$DB_CONTAINER" psql -U noktasiz_test -d noktasiz_test -Atc 'SELECT value FROM restore_probe WHERE id=1')"
 [[ "$VALUE" == "before-backup" ]]
 [[ "$(cat "$TMP/media/original.wav")" == "original-media-content" ]]
