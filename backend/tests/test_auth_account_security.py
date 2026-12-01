@@ -69,3 +69,60 @@ def test_password_reset_revokes_sessions_and_hides_account_existence(monkeypatch
     unknown = client.post("/api/v1/auth/password-reset/request", json={"email": "not-registered@example.com"})
     assert unknown.status_code == 200
     assert unknown.json()["message"] == request.json()["message"]
+
+
+def test_authenticated_password_change_revokes_refresh_sessions():
+    import uuid
+    email = f"password-change-{uuid.uuid4().hex[:10]}@example.com"
+    password = "InitialStrongPassphrase!2026"
+    registered = client.post("/api/v1/auth/register", json={"email": email, "password": password})
+    assert registered.status_code == 201
+    logged_in = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert logged_in.status_code == 200
+    old_refresh = logged_in.cookies.get("noktasiz_refresh")
+    headers = {"Authorization": f"Bearer {logged_in.json()['access_token']}"}
+
+    wrong = client.post("/api/v1/auth/password/change", headers=headers, json={
+        "current_password": "WrongPassword!2026",
+        "new_password": "ReplacementStrongPassphrase!2026",
+    })
+    assert wrong.status_code == 400
+
+    changed = client.post("/api/v1/auth/password/change", headers=headers, json={
+        "current_password": password,
+        "new_password": "ReplacementStrongPassphrase!2026",
+    })
+    assert changed.status_code == 200
+    assert "tüm oturumlar kapatıldı" in changed.json()["message"]
+
+    assert client.post("/api/v1/auth/login", json={"email": email, "password": password}).status_code == 401
+    assert client.post("/api/v1/auth/login", json={
+        "email": email, "password": "ReplacementStrongPassphrase!2026"
+    }).status_code == 200
+    if old_refresh:
+        assert client.post("/api/v1/auth/refresh", cookies={"noktasiz_refresh": old_refresh}).status_code == 401
+
+
+def test_account_export_is_authenticated_and_excludes_credentials():
+    import uuid
+    email = f"account-export-{uuid.uuid4().hex[:10]}@example.com"
+    password = "ExportStrongPassphrase!2026"
+    assert client.post("/api/v1/auth/register", json={"email": email, "password": password}).status_code == 201
+    logged_in = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert logged_in.status_code == 200
+    headers = {"Authorization": f"Bearer {logged_in.json()['access_token']}"}
+
+    artist = client.post("/api/v1/artists", headers=headers, json={"stage_name": "Export Artist"})
+    assert artist.status_code == 201
+
+    unauthorized = client.get("/api/v1/account/export")
+    assert unauthorized.status_code == 401
+    exported = client.get("/api/v1/account/export", headers=headers)
+    assert exported.status_code == 200
+    assert "attachment;" in exported.headers.get("content-disposition", "")
+    data = exported.json()
+    assert data["account"]["email"] == email
+    assert data["artists"][0]["stage_name"] == "Export Artist"
+    assert "password_hash" not in data["account"]
+    assert "sessions" not in data
+    assert "email_action_tokens" in data["excluded"]
