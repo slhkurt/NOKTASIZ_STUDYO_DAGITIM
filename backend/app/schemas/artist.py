@@ -23,6 +23,7 @@ class ArtistResponse(BaseModel):
     country: str | None
     language: str | None
     genre: str | None
+    image_url: str | None = None
     created_at: datetime
     updated_at: datetime
     model_config = ConfigDict(from_attributes=True)
