@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 umask 077
-BACKUP_FILE="\${1:-}"
+BACKUP_FILE="${1:-}"
 if [[ -z "$BACKUP_FILE" || ! -f "$BACKUP_FILE" ]]; then
   echo "Usage: replicate-backups-sftp.sh /backups/noktasiz-<timestamp>.tar.gz.enc" >&2
   exit 2
@@ -11,16 +11,16 @@ if [[ ! -f "$SIGNATURE_FILE" ]]; then
   echo "Refusing replication: matching HMAC sidecar is missing." >&2
   exit 1
 fi
-: "\${BACKUP_SFTP_HOST:=}"
+: "${BACKUP_SFTP_HOST:=}"
 if [[ -z "$BACKUP_SFTP_HOST" ]]; then
   echo "Off-site SFTP replication is disabled; local encrypted backup retained."
   exit 0
 fi
-: "\${BACKUP_SFTP_USER:?BACKUP_SFTP_USER is required when SFTP replication is enabled}"
-: "\${BACKUP_SFTP_REMOTE_DIR:?BACKUP_SFTP_REMOTE_DIR is required when SFTP replication is enabled}"
-: "\${BACKUP_SFTP_PORT:=22}"
-: "\${BACKUP_SFTP_KEY_FILE:=/run/backup-secrets/sftp_identity}"
-: "\${BACKUP_SFTP_KNOWN_HOSTS_FILE:=/run/backup-secrets/known_hosts}"
+: "${BACKUP_SFTP_USER:?BACKUP_SFTP_USER is required when SFTP replication is enabled}"
+: "${BACKUP_SFTP_REMOTE_DIR:?BACKUP_SFTP_REMOTE_DIR is required when SFTP replication is enabled}"
+: "${BACKUP_SFTP_PORT:=22}"
+: "${BACKUP_SFTP_KEY_FILE:=/run/backup-secrets/sftp_identity}"
+: "${BACKUP_SFTP_KNOWN_HOSTS_FILE:=/run/backup-secrets/known_hosts}"
 if ! [[ "$BACKUP_SFTP_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then echo "Invalid SFTP host." >&2; exit 1; fi
 if ! [[ "$BACKUP_SFTP_USER" =~ ^[A-Za-z0-9._-]+$ ]]; then echo "Invalid SFTP user." >&2; exit 1; fi
 if ! [[ "$BACKUP_SFTP_PORT" =~ ^[1-9][0-9]{0,4}$ ]] || (( BACKUP_SFTP_PORT > 65535 )); then echo "Invalid SFTP port." >&2; exit 1; fi
