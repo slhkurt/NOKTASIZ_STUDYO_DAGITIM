@@ -76,7 +76,7 @@ def update_artist_profile(profile_id: int, payload: ArtistProfileUpdate, db: Ses
     changes = payload.model_dump(exclude_unset=True)
     if "profile_url" in changes and changes["profile_url"] is not None:
         validate_platform_url(platform.code, str(changes["profile_url"]))
-        profile.profile_url = str(changes["profile_url"])
+        profile.profile_url = str(changes["profile_url"])\n        profile.verification_status = "unverified"
     if "platform_artist_id" in changes:
         profile.platform_artist_id = changes["platform_artist_id"]
     profile.last_updated = datetime.now(timezone.utc)
