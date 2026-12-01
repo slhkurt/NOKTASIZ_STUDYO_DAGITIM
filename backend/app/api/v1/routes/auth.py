@@ -91,35 +91,23 @@ def _send_action_email(user: User, raw_token: str, purpose: str, recipient: str 
         url = f"{settings.public_app_url.rstrip('/')}/account/verify-email?token={raw_token}"
         subject = "NOKTASIZ STÜDYO e-posta doğrulama"
         body = (
-            f"Merhaba,
-
-NOKTASIZ STÜDYO hesabının e-posta adresini doğrulamak için "
-            f"aşağıdaki bağlantıyı aç:
-{url}
-
-Bağlantı {settings.email_verification_expire_hours} saat geçerlidir. "
+            f"Merhaba,\n\nNOKTASIZ STÜDYO hesabının e-posta adresini doğrulamak için "
+            f"aşağıdaki bağlantıyı aç:\n{url}\n\nBağlantı {settings.email_verification_expire_hours} saat geçerlidir. "
             "Bu isteği sen yapmadıysan e-postayı yok sayabilirsin."
         )
     elif purpose == "change_email":
         url = f"{settings.public_app_url.rstrip('/')}/account/confirm-email-change?token={raw_token}"
         subject = "NOKTASIZ STÜDYO yeni e-posta doğrulama"
-        body = (f"Merhaba,\
-\
-Hesabındaki yeni e-posta adresini doğrulamak için bağlantıyı aç:\
-{url}\
-\
-"
-                f"Bağlantı {settings.email_verification_expire_hours} saat geçerlidir. İsteği sen yapmadıysan yok say.")
+        body = (
+            f"Merhaba,\n\nHesabındaki yeni e-posta adresini doğrulamak için bağlantıyı aç:\n{url}\n\n"
+            f"Bağlantı {settings.email_verification_expire_hours} saat geçerlidir. "
+            "Bu isteği sen yapmadıysan e-postayı yok sayabilirsin."
+        )
     else:
         url = f"{settings.public_app_url.rstrip('/')}/account/reset-password?token={raw_token}"
         subject = "NOKTASIZ STÜDYO şifre sıfırlama"
         body = (
-            f"Merhaba,
-
-Şifreni yenilemek için aşağıdaki bağlantıyı aç:
-{url}
-
-"
+            f"Merhaba,\n\nŞifreni yenilemek için aşağıdaki bağlantıyı aç:\n{url}\n\n"
             f"Bağlantı {settings.password_reset_expire_minutes} dakika geçerlidir. "
             "Bu isteği sen yapmadıysan e-postayı yok sayabilirsin."
         )
