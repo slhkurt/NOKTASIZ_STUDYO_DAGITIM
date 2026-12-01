@@ -6,7 +6,7 @@ import { acceptSongRights, cancelDistributionRequest, createArtist, updateArtist
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
   const [mode,setMode]=useState("login");
-  const [registrationEnabled,setRegistrationEnabled]=useState(true);
+  const [registrationEnabled,setRegistrationEnabled]=useState(false);
   useEffect(()=>{getSystemStatus().then(status=>{setRegistrationEnabled(Boolean(status.registration_enabled));if(!status.registration_enabled)setMode("login");}).catch(()=>{});},[]);
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
