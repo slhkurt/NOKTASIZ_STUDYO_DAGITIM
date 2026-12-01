@@ -126,3 +126,75 @@ def test_account_export_is_authenticated_and_excludes_credentials():
     assert "password_hash" not in data["account"]
     assert "sessions" not in data
     assert "email action tokens" in data["excluded"]
+
+
+def test_email_change_requires_new_address_confirmation_and_revokes_sessions(monkeypatch):
+    import uuid
+    outbox = []
+    monkeypatch.setattr(
+        "app.api.v1.routes.auth.send_email",
+        lambda recipient, subject, body: outbox.append({"recipient": recipient, "subject": subject, "body": body}) or True,
+    )
+    monkeypatch.setattr(settings, "app_env", "development")
+    suffix = uuid.uuid4().hex[:10]
+    old_email = f"email-old-{suffix}@example.com"
+    new_email = f"email-new-{suffix}@example.com"
+    password = "EmailChangeStrongPassphrase!2026"
+    assert client.post("/api/v1/auth/register", json={"email": old_email, "password": password}).status_code == 201
+    login = client.post("/api/v1/auth/login", json={"email": old_email, "password": password})
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    old_refresh = login.cookies.get("noktasiz_refresh")
+
+    wrong = client.post("/api/v1/auth/email/change/request", headers=headers, json={"new_email": new_email, "current_password": "WrongPassword!2026"})
+    assert wrong.status_code == 400
+    requested = client.post("/api/v1/auth/email/change/request", headers=headers, json={"new_email": new_email, "current_password": password})
+    assert requested.status_code == 200
+    assert outbox[-1]["recipient"] == new_email
+    assert outbox[-1]["subject"].startswith("NOKTASIZ STÜDYO yeni e-posta")
+    assert client.post("/api/v1/auth/login", json={"email": old_email, "password": password}).status_code == 200
+
+    token = _token_from_message(outbox)
+    confirmed = client.post("/api/v1/auth/email/change/confirm", json={"token": token})
+    assert confirmed.status_code == 200
+    assert confirmed.json()["email"] == new_email
+    assert client.post("/api/v1/auth/email/change/confirm", json={"token": token}).status_code == 400
+    assert client.post("/api/v1/auth/login", json={"email": old_email, "password": password}).status_code == 401
+    assert client.post("/api/v1/auth/login", json={"email": new_email, "password": password}).status_code == 200
+    if old_refresh:
+        assert client.post("/api/v1/auth/refresh", cookies={"noktasiz_refresh": old_refresh}).status_code == 401
+
+
+def test_account_deletion_is_a_cancellable_request_not_immediate_erasure():
+    import uuid
+    email = f"deletion-{uuid.uuid4().hex[:10]}@example.com"
+    password = "DeletionStrongPassphrase!2026"
+    assert client.post("/api/v1/auth/register", json={"email": email, "password": password}).status_code == 201
+    login = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    bad_confirmation = client.post("/api/v1/account/deletion-request", headers=headers, json={
+        "current_password": password, "confirmation": "DELETE", "reason": "test"
+    })
+    assert bad_confirmation.status_code == 400
+    wrong_password = client.post("/api/v1/account/deletion-request", headers=headers, json={
+        "current_password": "WrongPassword!2026", "confirmation": "HESABIMI SİL"
+    })
+    assert wrong_password.status_code == 400
+
+    created = client.post("/api/v1/account/deletion-request", headers=headers, json={
+        "current_password": password, "confirmation": "HESABIMI SİL", "reason": "Test talebi"
+    })
+    assert created.status_code == 201
+    assert created.json()["status"] == "pending_review"
+    assert "silinmedi" in created.json()["message"]
+    duplicate = client.post("/api/v1/account/deletion-request", headers=headers, json={
+        "current_password": password, "confirmation": "HESABIMI SİL"
+    })
+    assert duplicate.status_code == 409
+    current = client.get("/api/v1/account/deletion-request", headers=headers)
+    assert current.status_code == 200
+    assert current.json()["request"]["status"] == "pending_review"
+    cancelled = client.post("/api/v1/account/deletion-request/cancel", headers=headers)
+    assert cancelled.status_code == 200
+    assert client.get("/api/v1/account/deletion-request", headers=headers).json()["request"]["status"] == "cancelled"
+    assert client.post("/api/v1/auth/login", json={"email": email, "password": password}).status_code == 200

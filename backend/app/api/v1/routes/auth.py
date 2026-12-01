@@ -22,6 +22,7 @@ from app.models.email_action_token import EmailActionToken
 from app.models.user import User, UserSession
 from app.schemas.auth import (
     EmailActionRequest,
+    EmailChangeRequest,
     LoginRequest,
     PasswordResetConfirmRequest,
     PasswordChangeRequest,
@@ -53,7 +54,7 @@ def _utc(value: datetime) -> datetime:
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
 
-def _issue_email_token(db: Session, user: User, purpose: str) -> str:
+def _issue_email_token(db: Session, user: User, purpose: str, action_value: str | None = None) -> str:
     now = datetime.now(timezone.utc)
     old_tokens = db.scalars(
         select(EmailActionToken).where(
@@ -68,6 +69,8 @@ def _issue_email_token(db: Session, user: User, purpose: str) -> str:
     raw_token = secrets.token_urlsafe(32)
     if purpose == "verify_email":
         expires_at = now + timedelta(hours=settings.email_verification_expire_hours)
+    elif purpose == "change_email":
+        expires_at = now + timedelta(hours=settings.email_verification_expire_hours)
     else:
         expires_at = now + timedelta(minutes=settings.password_reset_expire_minutes)
     db.add(
@@ -75,6 +78,7 @@ def _issue_email_token(db: Session, user: User, purpose: str) -> str:
             user_id=user.id,
             purpose=purpose,
             token_hash=token_digest(raw_token),
+            action_value=action_value,
             expires_at=expires_at,
         )
     )
@@ -82,13 +86,21 @@ def _issue_email_token(db: Session, user: User, purpose: str) -> str:
     return raw_token
 
 
-def _send_action_email(user: User, raw_token: str, purpose: str) -> None:
+def _send_action_email(user: User, raw_token: str, purpose: str, recipient: str | None = None) -> bool:
     if purpose == "verify_email":
         url = f"{settings.public_app_url.rstrip('/')}/account/verify-email?token={raw_token}"
         subject = "NOKTASIZ STÜDYO e-posta doğrulama"
         body = (
             f"Merhaba,\n\nNOKTASIZ STÜDYO hesabının e-posta adresini doğrulamak için "
             f"aşağıdaki bağlantıyı aç:\n{url}\n\nBağlantı {settings.email_verification_expire_hours} saat geçerlidir. "
+            "Bu isteği sen yapmadıysan e-postayı yok sayabilirsin."
+        )
+    elif purpose == "change_email":
+        url = f"{settings.public_app_url.rstrip('/')}/account/confirm-email-change?token={raw_token}"
+        subject = "NOKTASIZ STÜDYO yeni e-posta doğrulama"
+        body = (
+            f"Merhaba,\n\nHesabındaki yeni e-posta adresini doğrulamak için bağlantıyı aç:\n{url}\n\n"
+            f"Bağlantı {settings.email_verification_expire_hours} saat geçerlidir. "
             "Bu isteği sen yapmadıysan e-postayı yok sayabilirsin."
         )
     else:
@@ -99,7 +111,7 @@ def _send_action_email(user: User, raw_token: str, purpose: str) -> None:
             f"Bağlantı {settings.password_reset_expire_minutes} dakika geçerlidir. "
             "Bu isteği sen yapmadıysan e-postayı yok sayabilirsin."
         )
-    send_email(user.email, subject, body)
+    return send_email(recipient or user.email, subject, body)
 
 
 def _find_valid_action_token(db: Session, raw_token: str, purpose: str) -> tuple[EmailActionToken, User]:
@@ -212,6 +224,50 @@ def confirm_password_reset(payload: PasswordResetConfirmRequest, db: Session = D
         session.revoked_at = datetime.now(timezone.utc)
     db.commit()
     return {"message": "Şifren yenilendi. Güvenlik için tüm oturumlar kapatıldı."}
+
+
+@router.post("/email/change/request")
+def request_email_change(payload: EmailChangeRequest, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Mevcut şifre hatalı.")
+    new_email = str(payload.new_email).strip().lower()
+    if new_email == user.email.lower():
+        raise HTTPException(status_code=400, detail="Yeni e-posta mevcut adresinle aynı.")
+    if db.scalar(select(User).where(User.email == new_email)):
+        raise HTTPException(status_code=409, detail="Bu e-posta adresi başka bir hesapta kullanılıyor.")
+    if _is_in_cooldown(db, user, "change_email"):
+        raise HTTPException(status_code=429, detail="Yeni e-posta doğrulama isteği için lütfen biraz bekle.")
+    raw_token = _issue_email_token(db, user, "change_email", action_value=new_email)
+    db.commit()
+    try:
+        email_sent = _send_action_email(user, raw_token, "change_email", recipient=new_email)
+    except Exception:
+        logger.exception("Email change delivery failed for user_id=%s", user.id)
+        email_sent = False
+    return {"message": "Yeni e-posta adresine doğrulama bağlantısı gönderildi." if email_sent else "Doğrulama bağlantısı gönderilemedi. E-posta servisi yapılandırmasını kontrol et.", "email_sent": email_sent}
+
+
+@router.post("/email/change/confirm")
+def confirm_email_change(payload: TokenActionRequest, db: Session = Depends(get_db)):
+    token, user = _find_valid_action_token(db, payload.token, "change_email")
+    new_email = (token.action_value or "").strip().lower()
+    if not new_email:
+        raise HTTPException(status_code=400, detail="E-posta değişikliği isteği geçersiz.")
+    if db.scalar(select(User).where(User.email == new_email, User.id != user.id)):
+        raise HTTPException(status_code=409, detail="Bu e-posta adresi artık başka bir hesapta kullanılıyor.")
+    token.used_at = datetime.now(timezone.utc)
+    user.email = new_email
+    user.is_verified = True
+    now = datetime.now(timezone.utc)
+    sessions = db.scalars(select(UserSession).where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))).all()
+    for session in sessions:
+        session.revoked_at = now
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="E-posta adresi güncellenemedi. Adresin başka bir hesapta kullanılıyor olabilir.")
+    return {"message": "E-posta adresin doğrulandı ve güncellendi. Güvenlik için tüm oturumlar kapatıldı.", "email": new_email}
 
 
 @router.post("/password/change")

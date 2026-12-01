@@ -31,6 +31,14 @@ Production Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTIO
 - POST /api/v1/auth/password-reset/confirm
 - POST /api/v1/auth/password/change
 - GET /api/v1/account/export
+- POST /api/v1/auth/email/change/request
+- POST /api/v1/auth/email/change/confirm
+- POST /api/v1/account/deletion-request
+- GET /api/v1/account/deletion-request
+- POST /api/v1/account/deletion-request/cancel
+- POST /api/v1/uploads/artists/{artist_id}/image
+- GET /api/v1/uploads/artists/{artist_id}/image
+- DELETE /api/v1/uploads/artists/{artist_id}/image
 - POST /api/v1/artists
 - POST /api/v1/songs
 - PATCH /api/v1/songs/{song_id}
@@ -66,6 +74,10 @@ Production Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTIO
 - GET /api/v1/smart-links/public/{slug}
 - GET /api/v1/smart-links/public/{slug}/qr
 
+## Hesap yaşam döngüsü ve sanatçı profil görselleri (2.5)
+
+E-posta değişikliği mevcut şifreyle başlatılır; yeni adrese tek kullanımlık, süreli doğrulama bağlantısı gönderilir. Adres yalnızca bağlantı onaylandığında güncellenir ve tüm refresh oturumları iptal edilir. Sanatçı profil görselleri JPG/PNG/WEBP kabul eder, 5 MB ve piksel sınırlarına tabidir, 512×512 JPEG olarak normalize edilir ve yalnızca profil sahibinin oturumuyla görüntülenebilir. Hesap silme özelliği doğrudan silme yapmaz: şifre ve açık onay metniyle inceleme talebi oluşturur; bekleyen talep kullanıcı tarafından iptal edilebilir. Finansal, telif ve denetim kayıtları için saklama/inceleme politikası belirlenmeden fiziksel silme yapılmaz.
+
 ## Analytics rapor biçimi
 CSV/XLSX ilk sayfasında şu kolonlar beklenir: `ISRC,date,streams,gross_revenue,currency`. Rapor satırları kullanıcının kendi şarkılarına ait ISRC ile eşleştirilir. Eşleşmeyen/bozuk satırlar hata olarak raporlanır; geçerli satırlar içe aktarılabilir. Aynı platform ve kullanıcı için aynı dosyanın SHA-256 özeti ikinci kez içe aktarılamaz.
 
@@ -97,6 +109,7 @@ pytest
 - 1.7: ISRC/UPC kayıt defteri ve kalıcı iç dağıtım işi kuyruğu.
 - 1.8: Yerel, ağ erişimi kapalı DDEX XSD doğrulama servisi, ayrı preflight worker, kuyruk hata durumları, tekrar kuyruğa alma, Docker worker servisi ve sanatçı paneli doğrulama görünümü.
 
+- 2.5: Yeni e-posta adresini doğrulamalı değiştirme, özel sanatçı profil fotoğrafı yükleme ve iptal edilebilir hesap silme inceleme talebi.
 - 2.4: Oturumları iptal ederek güvenli parola değiştirme, sanatçı kataloğu/iş akışları/gelir ve telif kayıtları için kimlik doğrulamalı JSON hesap dışa aktarımı; gizli token ve özel depolama yollarının dışarıda tutulması.
 
 ## Hesap güvenliği ve veri taşınabilirliği (2.4)
@@ -117,6 +130,12 @@ Stardust Distro (MIT lisanslı, Vue/Firebase tabanlı) referans proje olarak inc
 0.6 iç inceleme talebi gerçek platform teslimatı değildir. Yetkili dağıtım ortağı ve partner API erişimi bulunmamaktadır. Analitik raporları kullanıcı tarafından sağlanan kaynak dosyalardan gelir; otomatik Spotify/Apple/Meta rapor API bağlantısı yoktur. Dosyalar yerel depolamadadır; üretim için S3, resumable upload ve virüs taraması gerekir. Finansal veriler brüt rapor satırları ve komisyon sonrası tahmini sanatçı payıdır; vergiler, stopaj, işlem masrafları ve ödemeler hesaplanmaz. 1.1 geliştirme komisyon varsayılanı %15'tir ve üretimde imzalı sözleşmeye göre ayarlanmalıdır. SMTP_HOST, SMTP_FROM_EMAIL ve ilgili kimlik bilgileri tanımlanmadan üretim e-postaları gönderilemez. E-posta doğrulama/şifre sıfırlama akışları SMTP yapılandırmasına bağlıdır. Production Docker/Compose altyapısı hazırlanmıştır ancak canlı sunucuya dağıtım yapılmamıştır. Gerçek domain, TLS reverse proxy, SMTP hesabı, yedekleme ve güvenli secret yönetimi operatör tarafından yapılandırılmalıdır. Ürün üretime hazır sertifikasyonu almış değildir.
 
 Detaylı sürüm notları: [Phase 1.9 — Katkıcı kredileri ve hak beyanı geçmişi](docs/PHASE_1_9_CONTRIBUTORS_AND_RIGHTS_HISTORY.md).
+
+## Phase 2.5 — Hesap yaşam döngüsü
+- Mevcut şifre doğrulaması ve yeni adrese tek kullanımlık e-posta doğrulama bağlantısıyla e-posta değiştirme; onaydan sonra refresh oturumlarını iptal etme.
+- Sanatçı profil fotoğrafı yükleme, JPEG normalizasyonu, boyut/piksel sınırı, sahiplik kontrollü görüntüleme ve silme.
+- Şifre ve açık metin onayı gerektiren, kullanıcı tarafından iptal edilebilir hesap silme talebi. Bu sürüm hesabı veya katalog/mali kayıtları fiziksel olarak silmez.
+- Ayrıntılar: [Phase 2.5 dokümanı](docs/PHASE_2_5_ACCOUNT_LIFECYCLE.md).
 
 ## Phase 1.9 — Katkıcı kredileri ve hak beyanı geçmişi
 - Şarkı katkıcılarını ekleme, listeleme, güncelleme ve silme API'leri.

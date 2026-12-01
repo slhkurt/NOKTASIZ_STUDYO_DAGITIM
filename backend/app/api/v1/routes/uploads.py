@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from mutagen import File as MutagenFile
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
@@ -157,3 +157,77 @@ def download_song_asset(asset_id: int, db: Session = Depends(get_db), user: User
     if root not in path.parents or not path.is_file():
         raise HTTPException(status_code=404, detail="Depolanan dosya bulunamadı.")
     return FileResponse(path, media_type=asset.mime_type, filename=asset.original_filename)
+
+
+@router.post("/artists/{artist_id}/image", status_code=status.HTTP_201_CREATED)
+async def upload_artist_image(artist_id: int, file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    artist = db.scalar(select(Artist).where(Artist.id == artist_id, Artist.user_id == user.id))
+    if not artist:
+        raise HTTPException(status_code=404, detail="Sanatçı profili bulunamadı.")
+    fd, temporary_name = tempfile.mkstemp(prefix="noktasiz-artist-image-")
+    os.close(fd)
+    temporary = Path(temporary_name)
+    destination = None
+    try:
+        size, _digest, _header = await save_upload_stream(file, temporary, settings.max_artist_image_upload_bytes)
+        try:
+            with Image.open(temporary) as image:
+                if image.format not in {"JPEG", "PNG", "WEBP"}:
+                    raise HTTPException(status_code=415, detail="Profil görseli JPG, PNG veya WEBP olmalıdır.")
+                width, height = image.size
+                if width < 256 or height < 256:
+                    raise HTTPException(status_code=422, detail="Profil görseli en az 256 × 256 piksel olmalıdır.")
+                if width * height > 40000000:
+                    raise HTTPException(status_code=413, detail="Profil görselinin piksel boyutu çok büyük.")
+                image.verify()
+            with Image.open(temporary) as image:
+                normalized = ImageOps.fit(image.convert("RGB"), (512, 512), method=Image.Resampling.LANCZOS)
+                key, destination = new_storage_path("artist-images", ".jpg")
+                normalized.save(destination, format="JPEG", quality=88, optimize=True)
+        except HTTPException:
+            raise
+        except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+            raise HTTPException(status_code=415, detail="Görsel okunamadı veya desteklenmeyen bir dosya.") from exc
+        previous_key = artist.image_key
+        artist.image_key = key
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
+            destination.unlink(missing_ok=True)
+            raise
+        if previous_key:
+            old_path = (Path(settings.media_storage_path).resolve() / previous_key).resolve()
+            root = Path(settings.media_storage_path).resolve()
+            if root in old_path.parents:
+                old_path.unlink(missing_ok=True)
+        return {"artist_id": artist.id, "image_url": f"/api/v1/uploads/artists/{artist.id}/image", "width": 512, "height": 512, "format": "JPEG", "source_size_bytes": size}
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+@router.get("/artists/{artist_id}/image")
+def get_artist_image(artist_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    artist = db.scalar(select(Artist).where(Artist.id == artist_id, Artist.user_id == user.id))
+    if not artist or not artist.image_key:
+        raise HTTPException(status_code=404, detail="Sanatçı profil görseli bulunamadı.")
+    root = Path(settings.media_storage_path).resolve()
+    path = (root / artist.image_key).resolve()
+    if root not in path.parents or not path.is_file():
+        raise HTTPException(status_code=404, detail="Profil görseli depoda bulunamadı.")
+    return FileResponse(path, media_type="image/jpeg", filename=f"artist-{artist.id}.jpg")
+
+
+@router.delete("/artists/{artist_id}/image", status_code=status.HTTP_204_NO_CONTENT)
+def delete_artist_image(artist_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    artist = db.scalar(select(Artist).where(Artist.id == artist_id, Artist.user_id == user.id))
+    if not artist:
+        raise HTTPException(status_code=404, detail="Sanatçı profili bulunamadı.")
+    previous_key = artist.image_key
+    artist.image_key = None
+    db.commit()
+    if previous_key:
+        root = Path(settings.media_storage_path).resolve()
+        old_path = (root / previous_key).resolve()
+        if root in old_path.parents:
+            old_path.unlink(missing_ok=True)

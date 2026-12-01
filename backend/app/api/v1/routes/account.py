@@ -5,7 +5,9 @@ refresh sessions, email action tokens, raw storage paths and invitation token ha
 are intentionally excluded.
 """
 from fastapi.encoders import jsonable_encoder
-from fastapi import APIRouter, Depends
+from datetime import datetime, timezone
+from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -39,8 +41,16 @@ from app.models.royalty_calculation_item import RoyaltyCalculationItem
 from app.models.royalty_calculation_split import RoyaltyCalculationSplit
 from app.models.platform_metric import PlatformMetric
 from app.models.user import User
+from app.models.account_deletion_request import AccountDeletionRequest
+from app.core.security import verify_password
 
 router = APIRouter()
+
+
+class AccountDeletionRequestPayload(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    confirmation: str = Field(min_length=1, max_length=32)
+    reason: str | None = Field(default=None, max_length=2000)
 
 
 def _rows(db: Session, model, criterion, excluded=()):
@@ -76,6 +86,7 @@ def export_account_data(db: Session = Depends(get_db), user: User = Depends(get_
 
     data = {
         "export_version": 1,
+        "account_deletion_requests": _rows(db, AccountDeletionRequest, AccountDeletionRequest.user_id == user.id),
         "account": {
             "id": user.id,
             "email": user.email,
@@ -117,3 +128,53 @@ def export_account_data(db: Session = Depends(get_db), user: User = Depends(get_
         content=jsonable_encoder(data),
         headers={"Content-Disposition": 'attachment; filename="noktasiz-account-export.json"'},
     )
+
+
+@router.get("/deletion-request")
+def get_deletion_request(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    request = db.scalar(
+        select(AccountDeletionRequest)
+        .where(AccountDeletionRequest.user_id == user.id)
+        .order_by(AccountDeletionRequest.created_at.desc())
+        .limit(1)
+    )
+    if not request:
+        return {"request": None}
+    return {"request": {"id": request.id, "status": request.status, "reason": request.reason, "created_at": request.created_at, "cancelled_at": request.cancelled_at}}
+
+
+@router.post("/deletion-request", status_code=status.HTTP_201_CREATED)
+def create_deletion_request(payload: AccountDeletionRequestPayload, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if payload.confirmation != "HESABIMI SİL":
+        raise HTTPException(status_code=400, detail="Onay metni tam olarak HESABIMI SİL olmalıdır.")
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Mevcut şifre hatalı.")
+    pending = db.scalar(
+        select(AccountDeletionRequest).where(
+            AccountDeletionRequest.user_id == user.id,
+            AccountDeletionRequest.status == "pending_review",
+        )
+    )
+    if pending:
+        raise HTTPException(status_code=409, detail="Zaten değerlendirmede olan bir hesap silme talebin var.")
+    request = AccountDeletionRequest(user_id=user.id, status="pending_review", reason=(payload.reason or "").strip() or None)
+    db.add(request)
+    db.commit()
+    db.refresh(request)
+    return {"id": request.id, "status": request.status, "message": "Hesap silme talebin kaydedildi. Hesabın bu aşamada silinmedi; inceleme ve onay gerekir."}
+
+
+@router.post("/deletion-request/cancel")
+def cancel_deletion_request(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    request = db.scalar(
+        select(AccountDeletionRequest).where(
+            AccountDeletionRequest.user_id == user.id,
+            AccountDeletionRequest.status == "pending_review",
+        ).order_by(AccountDeletionRequest.created_at.desc()).limit(1)
+    )
+    if not request:
+        raise HTTPException(status_code=404, detail="İptal edilebilecek bekleyen bir talep bulunamadı.")
+    request.status = "cancelled"
+    request.cancelled_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"message": "Hesap silme talebin iptal edildi.", "status": request.status}
