@@ -74,6 +74,10 @@ Production Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTIO
 - GET /api/v1/smart-links/public/{slug}
 - GET /api/v1/smart-links/public/{slug}/qr
 
+## Yönetici hesap silme talebi incelemesi (2.6)
+
+`admin` rolüne sahip, ayrıca güvenli biçimde yetkilendirilmiş hesaplar `/admin/deletion-requests` ekranından talepleri filtreleyebilir, gerekçeli karar verebilir ve değiştirilemeyen olay geçmişini görüntüleyebilir. Backend her uç noktada `admin` rolünü kontrol eder; normal kullanıcılar 403 alır. Kullanıcı talebi, iptal ve yönetici kararı ayrı denetim olayları olarak saklanır. Yönetici kararı yalnızca talebi `reviewed_approved` (manuel hukuki/operasyonel incelemeye yönlendirildi) veya `reviewed_rejected` durumuna geçirir; hiçbir hesap, şarkı, sanatçı, hakediş, telif veya mali kayıt silinmez. Yönetici rolü kayıt ekranından verilemez; güvenilir operatör tarafından veritabanında, kimliği doğrulanmış yönetici hesabına açıkça atanmalıdır. Kurulum ve güvenlik notları: [Phase 2.6 dokümanı](docs/PHASE_2_6_ADMIN_DELETION_REVIEW.md).
+
 ## Hesap yaşam döngüsü ve sanatçı profil görselleri (2.5)
 
 E-posta değişikliği mevcut şifreyle başlatılır; yeni adrese tek kullanımlık, süreli doğrulama bağlantısı gönderilir. Adres yalnızca bağlantı onaylandığında güncellenir ve tüm refresh oturumları iptal edilir. Sanatçı profil görselleri JPG/PNG/WEBP kabul eder, 5 MB ve piksel sınırlarına tabidir, 512×512 JPEG olarak normalize edilir ve yalnızca profil sahibinin oturumuyla görüntülenebilir. Hesap silme özelliği doğrudan silme yapmaz: şifre ve açık onay metniyle inceleme talebi oluşturur; bekleyen talep kullanıcı tarafından iptal edilebilir. Finansal, telif ve denetim kayıtları için saklama/inceleme politikası belirlenmeden fiziksel silme yapılmaz.
@@ -109,6 +113,7 @@ pytest
 - 1.7: ISRC/UPC kayıt defteri ve kalıcı iç dağıtım işi kuyruğu.
 - 1.8: Yerel, ağ erişimi kapalı DDEX XSD doğrulama servisi, ayrı preflight worker, kuyruk hata durumları, tekrar kuyruğa alma, Docker worker servisi ve sanatçı paneli doğrulama görünümü.
 
+- 2.6: Yönetici rolü korumalı hesap silme talebi kuyruğu, gerekçeli inceleme kararları ve append-only denetim olayları; otomatik silme yok.
 - 2.5: Yeni e-posta adresini doğrulamalı değiştirme, özel sanatçı profil fotoğrafı yükleme ve iptal edilebilir hesap silme inceleme talebi.
 - 2.4: Oturumları iptal ederek güvenli parola değiştirme, sanatçı kataloğu/iş akışları/gelir ve telif kayıtları için kimlik doğrulamalı JSON hesap dışa aktarımı; gizli token ve özel depolama yollarının dışarıda tutulması.
 
