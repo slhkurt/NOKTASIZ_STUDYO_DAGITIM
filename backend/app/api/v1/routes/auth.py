@@ -24,6 +24,7 @@ from app.schemas.auth import (
     EmailActionRequest,
     LoginRequest,
     PasswordResetConfirmRequest,
+    PasswordChangeRequest,
     RegisterRequest,
     TokenActionRequest,
     TokenResponse,
@@ -211,6 +212,21 @@ def confirm_password_reset(payload: PasswordResetConfirmRequest, db: Session = D
         session.revoked_at = datetime.now(timezone.utc)
     db.commit()
     return {"message": "Şifren yenilendi. Güvenlik için tüm oturumlar kapatıldı."}
+
+
+@router.post("/password/change")
+def change_password(payload: PasswordChangeRequest, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Mevcut şifre hatalı.")
+    if verify_password(payload.new_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Yeni şifre mevcut şifreden farklı olmalıdır.")
+    user.password_hash = hash_password(payload.new_password)
+    now = datetime.now(timezone.utc)
+    sessions = db.scalars(select(UserSession).where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))).all()
+    for session in sessions:
+        session.revoked_at = now
+    db.commit()
+    return {"message": "Şifren güncellendi. Güvenlik için tüm oturumlar kapatıldı."}
 
 
 @router.post("/refresh", response_model=TokenResponse)
