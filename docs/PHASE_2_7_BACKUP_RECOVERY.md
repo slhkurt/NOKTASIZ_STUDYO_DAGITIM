@@ -31,11 +31,11 @@ The service performs its first backup at startup and retries on the next interva
 A restore is destructive to the current database. First take and verify a separate current safety backup, put the application into maintenance mode, stop the backend and distribution worker so no writes occur, and select a known backup file. Keep the database service running.
 
 ```bash
-docker compose --env-file .env.production -f docker-compose.prod.yml stop backend distribution-worker
+docker compose --env-file .env.production -f docker-compose.prod.yml stop backend distribution-worker backup
 docker compose --env-file .env.production -f docker-compose.prod.yml --profile manual-ops run --rm \
   -e RESTORE_FILE=noktasiz-YYYYMMDDTHHMMSSZ.tar.gz.enc \
   -e RESTORE_CONFIRM=YES restore
-docker compose --env-file .env.production -f docker-compose.prod.yml up -d backend distribution-worker frontend
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d
 ```
 
 The restore command requires the exact `RESTORE_CONFIRM=YES` guard and a matching HMAC. It refuses path traversal, missing signatures, and tampered/wrong-key backups before database restore. PostgreSQL is restored with `pg_restore --clean --if-exists`. Media is merged into the existing `/media` volume; files not present in the selected backup are not automatically deleted. The restore service assigns the files to the backend media owner (UID/GID 999, matching the production backend image). Review the restored database and media before reopening traffic.
