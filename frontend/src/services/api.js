@@ -151,3 +151,7 @@ export async function cancelAccountDeletionRequest(){const {data}=await api.post
 export async function uploadArtistImage(artistId,file){const form=new FormData();form.append("file",file);const {data}=await api.post(`/uploads/artists/${artistId}/image`,form,{timeout:0});return data;}
 export async function getArtistImage(artistId){const {data}=await api.get(`/uploads/artists/${artistId}/image`,{responseType:"blob"});return data;}
 export async function deleteArtistImage(artistId){await api.delete(`/uploads/artists/${artistId}/image`);}
+
+export async function listAdminDeletionRequests(params={}){const {data}=await api.get("/admin/deletion-requests",{params});return data;}
+export async function listAdminDeletionRequestEvents(requestId){const {data}=await api.get(`/admin/deletion-requests/${requestId}/events`);return data.events;}
+export async function reviewAdminDeletionRequest(requestId,payload){const {data}=await api.post(`/admin/deletion-requests/${requestId}/review`,payload);return data;}
