@@ -1,0 +1,16 @@
+{
+  "name": "noktasiz-studyo-cloudflare-worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "d1:migrate": "wrangler d1 migrations apply noktasiz-studyo-db --remote"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20261201.0",
+    "typescript": "^5.7.2",
+    "wrangler": "^4.0.0"
+  }
+}
