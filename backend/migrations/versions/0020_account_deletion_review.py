@@ -14,7 +14,8 @@ depends_on = None
 def upgrade() -> None:
     with op.batch_alter_table("account_deletion_requests") as batch_op:
         batch_op.alter_column("status", existing_type=sa.String(length=24), type_=sa.String(length=40), existing_nullable=False, existing_server_default="pending_review")
-        batch_op.add_column(sa.Column("reviewed_by", sa.Integer(), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=True))
+        batch_op.add_column(sa.Column("reviewed_by", sa.Integer(), nullable=True))
+        batch_op.create_foreign_key("fk_account_deletion_requests_reviewed_by_users", "users", ["reviewed_by"], ["id"], ondelete="RESTRICT")
         batch_op.add_column(sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True))
     op.create_table(
         "account_deletion_events",
@@ -36,6 +37,7 @@ def downgrade() -> None:
     op.drop_index("ix_account_deletion_events_request_id", table_name="account_deletion_events")
     op.drop_table("account_deletion_events")
     with op.batch_alter_table("account_deletion_requests") as batch_op:
+        batch_op.drop_constraint("fk_account_deletion_requests_reviewed_by_users", type_="foreignkey")
         batch_op.drop_column("reviewed_at")
         batch_op.drop_column("reviewed_by")
         batch_op.alter_column("status", existing_type=sa.String(length=40), type_=sa.String(length=24), existing_nullable=False, existing_server_default="pending_review")
