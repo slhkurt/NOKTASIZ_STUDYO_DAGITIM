@@ -6,7 +6,7 @@ DB_CONTAINER="noktasiz-restore-db-$$"
 TMP="$(mktemp -d)"
 PASS='integration-test-passphrase-at-least-32-chars'
 PGPASS='integration-db-password'
-cleanup(){ docker rm -f "$DB_CONTAINER" >/dev/null 2>&1 || true; docker network rm "$NETWORK" >/dev/null 2>&1 || true; rm -rf "$TMP"; }
+cleanup(){ docker rm -f "$DB_CONTAINER" >/dev/null 2>&1 || true; docker network rm "$NETWORK" >/dev/null 2>&1 || true; sudo chown -R "$(id -u):$(id -g)" "$TMP" 2>/dev/null || true; rm -rf "$TMP"; }
 trap cleanup EXIT
 mkdir -p "$TMP/backups" "$TMP/media"
 printf 'original-media-content' > "$TMP/media/original.wav"
