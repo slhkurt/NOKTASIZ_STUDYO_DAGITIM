@@ -18,7 +18,7 @@ function AuthScreen({ onAuthenticated }) {
     try {
       if(mode==="register"){
         await registerAccount({email,password});
-        setMode("login");setPassword("");
+        setMode("login");setPassword("");setRegistrationEnabled(false);
         setNotice("Hesabın oluşturuldu. Giriş yapmadan önce e-posta doğrulama bağlantısını kontrol et.");
         return;
       }
