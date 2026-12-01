@@ -155,3 +155,5 @@ export async function deleteArtistImage(artistId){await api.delete(`/uploads/art
 export async function listAdminDeletionRequests(params={}){const {data}=await api.get("/admin/deletion-requests",{params});return data;}
 export async function listAdminDeletionRequestEvents(requestId){const {data}=await api.get(`/admin/deletion-requests/${requestId}/events`);return data.events;}
 export async function reviewAdminDeletionRequest(requestId,payload){const {data}=await api.post(`/admin/deletion-requests/${requestId}/review`,payload);return data;}
+
+export async function getAdminOperationsOverview(){const {data}=await api.get("/admin/operations/overview");return data;}
