@@ -29,6 +29,8 @@ Production Compose kurulumu için [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTIO
 - POST /api/v1/auth/resend-verification
 - POST /api/v1/auth/password-reset/request
 - POST /api/v1/auth/password-reset/confirm
+- POST /api/v1/auth/password/change
+- GET /api/v1/account/export
 - POST /api/v1/artists
 - POST /api/v1/songs
 - PATCH /api/v1/songs/{song_id}
@@ -94,6 +96,12 @@ pytest
 - 1.6: DDEX ERN taslak üretimi ve entegrasyon hazırlığı.
 - 1.7: ISRC/UPC kayıt defteri ve kalıcı iç dağıtım işi kuyruğu.
 - 1.8: Yerel, ağ erişimi kapalı DDEX XSD doğrulama servisi, ayrı preflight worker, kuyruk hata durumları, tekrar kuyruğa alma, Docker worker servisi ve sanatçı paneli doğrulama görünümü.
+
+- 2.4: Oturumları iptal ederek güvenli parola değiştirme, sanatçı kataloğu/iş akışları/gelir ve telif kayıtları için kimlik doğrulamalı JSON hesap dışa aktarımı; gizli token ve özel depolama yollarının dışarıda tutulması.
+
+## Hesap güvenliği ve veri taşınabilirliği (2.4)
+
+Sanatçı panelindeki **Hesap güvenliği ve verilerim** alanından mevcut şifre doğrulanarak parola değiştirilebilir. Parola güncellemesinde tüm refresh oturumları iptal edilir ve kullanıcı yeniden giriş yapar. **Verilerimi indir** uç noktası sanatçı profillerini, şarkı metadata ve varlık bilgilerini, hak/telif geçmişini, royalty paylarını, itirazları, dağıtım iş akışlarını, platform metriklerini, gelir raporlarını, SEO ve Smart Link verilerini JSON olarak dışa aktarır. Parola hashleri, oturumlar, e-posta/davet tokenları ve özel depolama anahtarları dışarı aktarılmaz. Bu özellik hesap silme işlemi değildir; yasal saklama yükümlülükleri ve üçüncü tarafların bağımsız kayıtları bu dışa aktarımın kapsamı dışındadır.
 
 ## Dağıtım ortağı yapılandırması (1.4)
 
