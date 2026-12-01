@@ -142,3 +142,12 @@ export async function listSongRoyaltyAgreementVersions(songId){const {data}=awai
 
 export async function changePassword(payload){const {data}=await api.post('/auth/password/change',payload);return data;}
 export async function exportAccountData(){const {data}=await api.get('/account/export',{responseType:'blob'});return data;}
+
+export async function requestEmailChange(payload){const {data}=await api.post("/auth/email/change/request",payload);return data;}
+export async function confirmEmailChange(payload){const {data}=await api.post("/auth/email/change/confirm",payload);return data;}
+export async function createAccountDeletionRequest(payload){const {data}=await api.post("/account/deletion-request",payload);return data;}
+export async function getAccountDeletionRequest(){const {data}=await api.get("/account/deletion-request");return data.request;}
+export async function cancelAccountDeletionRequest(){const {data}=await api.post("/account/deletion-request/cancel");return data;}
+export async function uploadArtistImage(artistId,file){const form=new FormData();form.append("file",file);const {data}=await api.post(`/uploads/artists/${artistId}/image`,form,{timeout:0});return data;}
+export async function getArtistImage(artistId){const {data}=await api.get(`/uploads/artists/${artistId}/image`,{responseType:"blob"});return data;}
+export async function deleteArtistImage(artistId){await api.delete(`/uploads/artists/${artistId}/image`);}
