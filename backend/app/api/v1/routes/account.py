@@ -32,6 +32,12 @@ from app.models.smart_link import SmartLink
 from app.models.smart_link_destination import SmartLinkDestination
 from app.models.seo_plan import SeoPlan
 from app.models.promotional_content import PromotionalContent
+from app.models.revenue_report import RevenueReport
+from app.models.revenue_report_item import RevenueReportItem
+from app.models.royalty_calculation import RoyaltyCalculation
+from app.models.royalty_calculation_item import RoyaltyCalculationItem
+from app.models.royalty_calculation_split import RoyaltyCalculationSplit
+from app.models.platform_metric import PlatformMetric
 from app.models.user import User
 
 router = APIRouter()
@@ -58,6 +64,12 @@ def export_account_data(db: Session = Depends(get_db), user: User = Depends(get_
     smart_link_ids = [row.id for row in smart_links]
     disputes = db.scalars(select(RoyaltyDispute).where(RoyaltyDispute.song_id.in_(song_ids))).all() if song_ids else []
     dispute_ids = [row.id for row in disputes]
+    reports = db.scalars(select(RevenueReport).where(RevenueReport.user_id == user.id)).all()
+    report_ids = [row.id for row in reports]
+    calculations = db.scalars(select(RoyaltyCalculation).where(RoyaltyCalculation.user_id == user.id)).all()
+    calculation_ids = [row.id for row in calculations]
+    calculation_items = db.scalars(select(RoyaltyCalculationItem).where(RoyaltyCalculationItem.calculation_id.in_(calculation_ids))).all() if calculation_ids else []
+    calculation_item_ids = [row.id for row in calculation_items]
 
     def by_song(model, excluded=()):
         return _rows(db, model, model.song_id.in_(song_ids), excluded) if song_ids else []
@@ -93,6 +105,12 @@ def export_account_data(db: Session = Depends(get_db), user: User = Depends(get_
         "smart_link_destinations": _rows(db, SmartLinkDestination, SmartLinkDestination.smart_link_id.in_(smart_link_ids)) if smart_link_ids else [],
         "seo_plans": _rows(db, SeoPlan, SeoPlan.user_id == user.id),
         "promotional_contents": _rows(db, PromotionalContent, PromotionalContent.user_id == user.id),
+        "revenue_reports": [{column.name: getattr(row, column.name) for column in RevenueReport.__table__.columns} for row in reports],
+        "revenue_report_items": _rows(db, RevenueReportItem, RevenueReportItem.report_id.in_(report_ids)) if report_ids else [],
+        "royalty_calculations": [{column.name: getattr(row, column.name) for column in RoyaltyCalculation.__table__.columns} for row in calculations],
+        "royalty_calculation_items": [{column.name: getattr(row, column.name) for column in RoyaltyCalculationItem.__table__.columns} for row in calculation_items],
+        "royalty_calculation_splits": _rows(db, RoyaltyCalculationSplit, RoyaltyCalculationSplit.calculation_item_id.in_(calculation_item_ids)) if calculation_item_ids else [],
+        "platform_metrics": by_song(PlatformMetric),
         "excluded": ["password hashes", "refresh tokens and sessions", "email action tokens", "invitation token hashes", "private storage keys"],
     }
     return JSONResponse(
