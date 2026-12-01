@@ -144,7 +144,7 @@ def test_routenote_package_contains_uploadable_flac_artwork_and_metadata():
         cover_name = next(name for name in names if name.endswith("/cover.jpg"))
         metadata_name = next(name for name in names if name.endswith("/metadata.json"))
         assert archive.read(audio_name).startswith(b"fLaC")
-        assert archive.read(cover_name).startswith(b"\\xff\\xd8")
+        assert archive.read(cover_name)[:2] == bytes((255, 216))
         metadata = json.loads(archive.read(metadata_name))
         assert metadata["submission_status"] == "not_submitted"
         assert metadata["track"]["sample_rate"] == 44100
