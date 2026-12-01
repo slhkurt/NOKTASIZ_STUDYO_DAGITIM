@@ -23,6 +23,8 @@ export async function confirmPasswordReset(payload){const {data}=await api.post(
 export async function logout(){try{await api.post("/auth/logout");}finally{setAccessToken(null);}}
 export async function listArtists(){const {data}=await api.get("/artists");return data;}
 export async function createArtist(payload){const {data}=await api.post("/artists",payload);return data;}
+export async function updateArtist(artistId,payload){const {data}=await api.patch(`/artists/${artistId}`,payload);return data;}
+export async function deleteArtist(artistId){await api.delete(`/artists/${artistId}`);}
 export async function listSongs(){const {data}=await api.get("/songs");return data;}
 export async function createSong(payload){const {data}=await api.post("/songs",payload);return data;}
 export async function updateSong(songId,payload){const {data}=await api.patch(`/songs/${songId}`,payload);return data;}
@@ -86,6 +88,8 @@ export async function listRoyaltyCalculations(){
 
 export async function listArtistProfiles(){const {data}=await api.get("/profiles");return data;}
 export async function createArtistProfile(payload){const {data}=await api.post("/profiles",payload);return data;}
+export async function updateArtistProfile(profileId,payload){const {data}=await api.patch(`/profiles/${profileId}`,payload);return data;}
+export async function deleteArtistProfile(profileId){await api.delete(`/profiles/${profileId}`);}
 export async function requestArtistVerification(profileId,payload={}){const {data}=await api.post(`/profiles/${profileId}/verification`,payload);return data;}
 
 export async function generateSeoContent(payload){const {data}=await api.post("/seo/generate",payload);return data;}

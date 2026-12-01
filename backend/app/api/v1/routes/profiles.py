@@ -77,6 +77,7 @@ def update_artist_profile(profile_id: int, payload: ArtistProfileUpdate, db: Ses
     if "profile_url" in changes and changes["profile_url"] is not None:
         validate_platform_url(platform.code, str(changes["profile_url"]))
         profile.profile_url = str(changes["profile_url"])
+        profile.verification_status = "unverified"
     if "platform_artist_id" in changes:
         profile.platform_artist_id = changes["platform_artist_id"]
     profile.last_updated = datetime.now(timezone.utc)
@@ -102,3 +103,10 @@ def list_profile_verifications(profile_id: int, db: Session = Depends(get_db), u
     profile = owned_profile(db, profile_id, user)
     records = db.scalars(select(ArtistProfileVerification).where(ArtistProfileVerification.profile_id == profile.id).order_by(ArtistProfileVerification.requested_at.desc())).all()
     return [{"id": item.id, "status": item.status, "request_reference": item.request_reference, "notes": item.notes, "requested_at": item.requested_at, "reviewed_at": item.reviewed_at} for item in records]
+
+
+@router.delete("/{profile_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_artist_profile(profile_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    profile = owned_profile(db, profile_id, user)
+    db.delete(profile)
+    db.commit()

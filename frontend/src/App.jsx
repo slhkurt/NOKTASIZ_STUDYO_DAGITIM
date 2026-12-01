@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Disc3, Music2, Radio, ShieldCheck, UploadCloud, LogOut, Plus, AudioLines, Image as ImageIcon, CheckCircle2, Link2 as LinkIcon } from "lucide-react";
-import { acceptSongRights, cancelDistributionRequest, createArtist, createArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getDDEXSchemaStatus, requeueDistributionJob, getReleaseReadiness, getDistributionPackage, getDDEXErnDraft, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, registerSongIsrc, listSongIdentifiers, listDistributionJobs, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata, listSongContributors, createSongContributor, updateSongContributor, deleteSongContributor, getSongRightsHistory, listSongRoyaltySplits, createSongRoyaltySplit, deleteSongRoyaltySplit, createRoyaltyInvitation, listRoyaltyInvitations, revokeRoyaltyInvitation, respondRoyaltyInvitation, downloadRoyaltyStatement, listSongRoyaltyDisputes, createRoyaltyDispute, getRoyaltyDispute, respondRoyaltyDispute, resolveRoyaltyDispute, withdrawRoyaltyDispute, listSongRoyaltyAgreementVersions } from "./services/api";
+import { acceptSongRights, cancelDistributionRequest, createArtist, updateArtist, deleteArtist, createArtistProfile, updateArtistProfile, deleteArtistProfile, createDistributionRequest, createSmartLink, createSong, generateSeoContent, getAnalyticsOverview, listAnalyticsImports, listRevenueReports, listRoyaltyCalculations, calculateReportRoyalties, getPublicSmartLink, getDistributionIntegrationStatus, getDDEXSchemaStatus, requeueDistributionJob, getReleaseReadiness, getDistributionPackage, getDDEXErnDraft, getSongRights, listArtistProfiles, listArtists, listDistributionRequests, listPlatforms, listSongs, listSmartLinks, listSongAssets, login, logout, refreshSession, registerAccount, verifyEmail, resendVerification, requestPasswordReset, confirmPasswordReset, requestArtistVerification, setAccessToken, updatePromotionalContent, updateSong, registerSongIsrc, listSongIdentifiers, listDistributionJobs, uploadAnalyticsReport, uploadSongAsset, validateSongMetadata, listSongContributors, createSongContributor, updateSongContributor, deleteSongContributor, getSongRightsHistory, listSongRoyaltySplits, createSongRoyaltySplit, deleteSongRoyaltySplit, createRoyaltyInvitation, listRoyaltyInvitations, revokeRoyaltyInvitation, respondRoyaltyInvitation, downloadRoyaltyStatement, listSongRoyaltyDisputes, createRoyaltyDispute, getRoyaltyDispute, respondRoyaltyDispute, resolveRoyaltyDispute, withdrawRoyaltyDispute, listSongRoyaltyAgreementVersions } from "./services/api";
 
 const explain = (error) => error?.response?.data?.detail || error?.message || "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 function AuthScreen({ onAuthenticated }) {
@@ -84,6 +84,7 @@ function AccountActionScreen({mode,token}){
 function Studio({user,onLogout}){
  const [artists,setArtists]=useState([]),[songs,setSongs]=useState([]),[selectedArtist,setSelectedArtist]=useState(""),[selectedSong,setSelectedSong]=useState("");
  const [assets,setAssets]=useState([]),[artistName,setArtistName]=useState(""),[songTitle,setSongTitle]=useState("");
+ const [artistDetails,setArtistDetails]=useState({stage_name:"",biography:"",genre:"",country:"",language:""}),[editingProfileId,setEditingProfileId]=useState(null),[editingProfileUrl,setEditingProfileUrl]=useState("");
  const [metadata,setMetadata]=useState({title:"",alternate_title:"",genre:"",subgenre:"",language:"tr",release_date:"",composer:"",lyricist:"",producer:"",label:"",copyright_owner:"",phonogram_copyright:"",copyright_notice:"",version:"",isrc:"",lyrics:"",explicit:false});
  const [rights,setRights]=useState({owner_confirmation:false,distribution_permission:false,samples_cleared:false,beats_licensed:false});
  const [contributors,setContributors]=useState([]),[newContributor,setNewContributor]=useState({name:"",role:"performer",sort_order:0}),[rightsHistory,setRightsHistory]=useState([]);
@@ -125,9 +126,33 @@ function Studio({user,onLogout}){
  },[selectedSong,songs]);
  useEffect(()=>{if(!selectedSong){setRoyaltyAgreementVersions([]);return;}listSongRoyaltyAgreementVersions(selectedSong).then(setRoyaltyAgreementVersions).catch(()=>setRoyaltyAgreementVersions([]));},[selectedSong,royaltySplits,royaltyInvitations]);
  const selected=useMemo(()=>songs.find(s=>String(s.id)===String(selectedSong)),[songs,selectedSong]);
+ const selectedArtistRecord=useMemo(()=>artists.find(a=>String(a.id)===String(selectedArtist)),[artists,selectedArtist]);
+ useEffect(()=>{if(selectedArtistRecord)setArtistDetails({stage_name:selectedArtistRecord.stage_name||"",biography:selectedArtistRecord.biography||"",genre:selectedArtistRecord.genre||"",country:selectedArtistRecord.country||"",language:selectedArtistRecord.language||""});else setArtistDetails({stage_name:"",biography:"",genre:"",country:"",language:""});},[selectedArtistRecord]);
  async function addArtist(e){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   try{const a=await createArtist({stage_name:artistName});setArtistName("");await load();setSelectedArtist(String(a.id));setNotice("Sanatçı profili oluşturuldu.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function saveArtistDetails(e){
+  e.preventDefault();if(!selectedArtist)return;setBusy(true);setError("");setNotice("");
+  try{const updated=await updateArtist(selectedArtist,{...artistDetails,biography:artistDetails.biography.trim()||null,genre:artistDetails.genre.trim()||null,country:artistDetails.country.trim().toUpperCase()||null,language:artistDetails.language.trim()||null});setArtists(current=>current.map(item=>item.id===updated.id?updated:item));setNotice("Sanatçı profili güncellendi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function removeArtist(){
+  if(!selectedArtist||!window.confirm("Bu sanatçı profilini silmek istediğine emin misin? Bu işlem geri alınamaz."))return;
+  setBusy(true);setError("");setNotice("");
+  try{await deleteArtist(selectedArtist);const remaining=await listArtists();setArtists(remaining);setSelectedArtist(String(remaining[0]?.id||""));setNotice("Sanatçı profili silindi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function savePlatformProfile(profileId){
+  setBusy(true);setError("");setNotice("");
+  try{await updateArtistProfile(profileId,{profile_url:editingProfileUrl});setArtistProfiles(await listArtistProfiles());setEditingProfileId(null);setEditingProfileUrl("");setNotice("Platform profili güncellendi.");}
+  catch(e){setError(explain(e));}finally{setBusy(false);}
+ }
+ async function removePlatformProfile(profileId){
+  if(!window.confirm("Bu platform profil bağlantısını silmek istiyor musun?"))return;
+  setBusy(true);setError("");setNotice("");
+  try{await deleteArtistProfile(profileId);setArtistProfiles(await listArtistProfiles());setNotice("Platform profili silindi.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
  async function addSong(e){
@@ -317,13 +342,20 @@ function Studio({user,onLogout}){
  return <div className="studio">
   <header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Disc3 size={22}/></span><span>NOKTASIZ <b>STÜDYO</b></span></a><div className="user-menu"><span>{user?.email}</span><button className="icon-button" onClick={onLogout} title="Çıkış yap"><LogOut size={17}/></button></div></header>
   {royaltyInviteToken&&<section className="royalty-invite-consent"><div><p className="eyebrow">İŞ BİRLİKÇİ DAVETİ</p><h2>Telif payı daveti</h2><p>Bu daveti kabul ederseniz hesabınızda pay kaydı oluşturulur. Devam etmek için davet e-postasıyla aynı doğrulanmış hesapta oturum açmış olmalısınız.</p></div><div className="consent-actions"><button className="primary-button" disabled={busy} onClick={()=>decideRoyaltyInvitation("accept")}>Payı kabul et</button><button className="secondary-button" disabled={busy} onClick={()=>decideRoyaltyInvitation("reject")}>Reddet</button></div></section>}
-  <section className="welcome"><div><p className="eyebrow">SANATÇI ÇALIŞMA ALANI · 2.1</p><h1>Stüdyona hoş geldin.</h1><p className="muted">Sanatçı profillerini, şarkı taslaklarını ve master dosyalarını yönet.</p></div><span className="live-chip"><i/> GÜVENLİ DOSYA ALTYAPISI</span></section>
+  <section className="welcome"><div><p className="eyebrow">SANATÇI ÇALIŞMA ALANI · 2.3</p><h1>Stüdyona hoş geldin.</h1><p className="muted">Sanatçı profillerini, şarkı taslaklarını ve master dosyalarını yönet.</p></div><span className="live-chip"><i/> GÜVENLİ DOSYA ALTYAPISI</span></section>
   {error&&<div className="alert alert-error">{error}</div>}{notice&&<div className="alert alert-success"><CheckCircle2 size={17}/>{notice}</div>}
   <div className="workspace-grid">
    <section className="panel"><div className="panel-heading"><div><span className="step">01</span><h2>Sanatçı profili</h2></div><Music2/></div>
     <form className="inline-form" onSubmit={addArtist}><input required maxLength="120" value={artistName} onChange={e=>setArtistName(e.target.value)} placeholder="Sanatçı adın"/><button className="primary-button" disabled={busy||!artistName.trim()}><Plus size={16}/> Oluştur</button></form>
     <div className="select-wrap"><label>Aktif sanatçı</label><select value={selectedArtist} onChange={e=>setSelectedArtist(e.target.value)}><option value="">Sanatçı seç</option>{artists.map(a=><option key={a.id} value={a.id}>{a.stage_name}</option>)}</select></div>
     <p className="helper">{artists.length} sanatçı profili</p>
+    {selectedArtistRecord&&<form className="artist-details-form" onSubmit={saveArtistDetails}>
+     <h3>Profil bilgilerini düzenle</h3>
+     <label>Sanatçı adı<input required maxLength="120" value={artistDetails.stage_name} onChange={e=>setArtistDetails(v=>({...v,stage_name:e.target.value}))}/></label>
+     <label>Biyografi<textarea rows="3" maxLength="5000" value={artistDetails.biography} onChange={e=>setArtistDetails(v=>({...v,biography:e.target.value}))} placeholder="Sanatçı biyografisi"/></label>
+     <div className="artist-details-grid"><label>Müzik türü<input maxLength="80" value={artistDetails.genre} onChange={e=>setArtistDetails(v=>({...v,genre:e.target.value}))} placeholder="Rap, Pop…"/></label><label>Ülke kodu<input maxLength="2" value={artistDetails.country} onChange={e=>setArtistDetails(v=>({...v,country:e.target.value.toUpperCase()}))} placeholder="TR"/></label><label>Dil<input maxLength="10" value={artistDetails.language} onChange={e=>setArtistDetails(v=>({...v,language:e.target.value}))} placeholder="tr"/></label></div>
+     <div className="artist-profile-actions"><button className="primary-button" disabled={busy||!artistDetails.stage_name.trim()}>Profili kaydet</button><button className="danger-button" type="button" disabled={busy} onClick={removeArtist}>Sanatçı profilini sil</button></div>
+    </form>}
    </section>
    <section className="panel"><div className="panel-heading"><div><span className="step">02</span><h2>Şarkı kataloğu</h2></div><Disc3/></div>
     <form className="inline-form" onSubmit={addSong}><input required maxLength="200" value={songTitle} onChange={e=>setSongTitle(e.target.value)} placeholder="Şarkı adı"/><button className="primary-button" disabled={busy||!selectedArtist||!songTitle.trim()}><Plus size={16}/> Ekle</button></form>
@@ -474,7 +506,7 @@ function Studio({user,onLogout}){
     <label>Sanatçı profil bağlantısı<input type="url" required value={profileUrl} onChange={e=>setProfileUrl(e.target.value)} placeholder="https://…"/></label>
     <button className="primary-button" disabled={busy||!selectedArtist||!profileUrl}>Profil bağlantısını kaydet</button>
    </form>
-   <div className="profile-list">{artistProfiles.filter(p=>String(p.artist_id)===String(selectedArtist)).length===0?<p className="helper">Bu sanatçı için henüz platform profili eklenmedi.</p>:artistProfiles.filter(p=>String(p.artist_id)===String(selectedArtist)).map(profile=><article className="profile-row" key={profile.id}><div><strong>{profile.platform_name}</strong><a href={profile.profile_url} target="_blank" rel="noreferrer">{profile.profile_url}</a><small>Durum: {profile.verification_status}</small></div>{profile.verification_status!=="manual_pending"&&<button className="text-button" type="button" disabled={busy} onClick={()=>verifyArtistProfile(profile.id)}>Doğrulama sürecini takip et</button>}</article>)}</div>
+   <div className="profile-list">{artistProfiles.filter(p=>String(p.artist_id)===String(selectedArtist)).length===0?<p className="helper">Bu sanatçı için henüz platform profili eklenmedi.</p>:artistProfiles.filter(p=>String(p.artist_id)===String(selectedArtist)).map(profile=><article className="profile-row" key={profile.id}><div><strong>{profile.platform_name}</strong>{editingProfileId===profile.id?<input type="url" value={editingProfileUrl} onChange={e=>setEditingProfileUrl(e.target.value)} aria-label={profile.platform_name+" profil bağlantısı"}/>:<a href={profile.profile_url} target="_blank" rel="noreferrer">{profile.profile_url}</a>}<small>Durum: {profile.verification_status}</small></div><div className="profile-actions">{editingProfileId===profile.id?<><button className="text-button" type="button" disabled={busy||!editingProfileUrl} onClick={()=>savePlatformProfile(profile.id)}>Kaydet</button><button className="text-button" type="button" onClick={()=>setEditingProfileId(null)}>Vazgeç</button></>:<><button className="text-button" type="button" disabled={busy} onClick={()=>{setEditingProfileId(profile.id);setEditingProfileUrl(profile.profile_url);}}>Düzenle</button><button className="text-button danger-text" type="button" disabled={busy} onClick={()=>removePlatformProfile(profile.id)}>Sil</button>{profile.verification_status!=="manual_pending"&&<button className="text-button" type="button" disabled={busy} onClick={()=>verifyArtistProfile(profile.id)}>Doğrulamayı takip et</button>}</>}</div></article>)}</div>
    <p className="distribution-disclaimer">Bu ekran profil bağlantılarını ve manuel doğrulama takibini yönetir; Spotify for Artists, Apple Music for Artists veya diğer platformlara otomatik doğrulama başvurusu göndermez.</p>
   </section>
 

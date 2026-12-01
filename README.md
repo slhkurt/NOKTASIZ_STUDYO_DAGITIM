@@ -143,3 +143,12 @@ Davet bağlantısı uygulama kök adresindeki `royalty_invite` sorgu parametresi
 - Pay veya davet değişikliklerinde sürümlenmiş telif anlaşması JSON anlık görüntüleri tutulur; önceki sürümler salt okunur olarak listelenir.
 - Bu iş akışı hukuki karar, arabuluculuk/tahkim, imzalı sözleşme veya otomatik hak/pay değişikliği değildir.
 Ayrıntılar: [Phase 2.2 dokümanı](docs/PHASE_2_2_ROYALTY_DISPUTES.md).
+
+
+## Phase 2.3 — Sanatçı hesabı ve profil yönetimi
+- Sanatçı adı, biyografi, müzik türü, ülke ve dil bilgilerinin sanatçı panelinden güncellenmesi.
+- Sanatçı profili silme işlemi; mevcut API sahiplik kontrolü korunur.
+- Spotify, Apple Music, YouTube Music, TikTok ve Meta sanatçı profil bağlantılarını panelden düzenleme ve silme.
+- Platform profili silme API'si ve kullanıcı sahipliği regresyon testleri.
+- Platform doğrulaması yalnızca resmi platform sürecinde tamamlanır; uygulama doğrulanmış statüsü üretmez.
+- Profil fotoğrafı, kullanıcı e-postası değişikliği, KYC, IBAN ve gerçek ödeme/para transferi bu sürümde etkin değildir.

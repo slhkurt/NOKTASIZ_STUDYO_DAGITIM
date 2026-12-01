@@ -34,3 +34,23 @@ def test_artist_platform_profile_is_user_scoped():
     other_headers = register_user("profile-other@example.com")
     assert client.get("/api/v1/profiles", headers=other_headers).json() == []
     assert client.patch(f"/api/v1/profiles/{profile.json()['id']}", headers=other_headers, json={"profile_url": "https://www.tiktok.com/@other"}).status_code == 404
+
+
+def test_artist_platform_profile_can_be_updated_and_deleted_by_owner():
+    headers = register_user("profile-edit-owner@example.com")
+    artist = client.post("/api/v1/artists", headers=headers, json={"stage_name": "Artist"})
+    profile = client.post("/api/v1/profiles", headers=headers, json={"artist_id": artist.json()["id"], "platform_code": "spotify", "profile_url": "https://open.spotify.com/artist/1234567890"})
+    profile_id = profile.json()["id"]
+    updated = client.patch(f"/api/v1/profiles/{profile_id}", headers=headers, json={"profile_url": "https://open.spotify.com/artist/abcdefghij"})
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["profile_url"] == "https://open.spotify.com/artist/abcdefghij"
+    assert updated.json()["verification_status"] == "unverified"
+    assert client.delete(f"/api/v1/profiles/{profile_id}", headers=headers).status_code == 204
+    assert client.get("/api/v1/profiles", headers=headers).json() == []
+
+def test_artist_platform_profile_cannot_be_deleted_by_another_user():
+    owner = register_user("profile-delete-owner@example.com")
+    artist = client.post("/api/v1/artists", headers=owner, json={"stage_name": "Artist"})
+    profile = client.post("/api/v1/profiles", headers=owner, json={"artist_id": artist.json()["id"], "platform_code": "youtube_music", "profile_url": "https://youtube.com/@artist"})
+    outsider = register_user("profile-delete-outsider@example.com")
+    assert client.delete(f"/api/v1/profiles/{profile.json()['id']}", headers=outsider).status_code == 404
