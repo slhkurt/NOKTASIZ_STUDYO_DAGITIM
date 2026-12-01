@@ -199,3 +199,8 @@ Ayrıntılar: [Phase 2.2 dokümanı](docs/PHASE_2_2_ROYALTY_DISPUTES.md).
 ## Phase 3.0 — Central Operations Overview
 
 Administrator-only read-only operations dashboard is available at `/admin/operations`. It reports API/database availability, media storage capacity, backup archive presence/age, internal distribution queue counts, failed job summaries, failed analytics imports, and recent distribution event metadata. The backend mounts the encrypted backup volume read-only for metadata inspection. Cryptographic backup verification remains the backup container healthcheck's responsibility. Queue state does not represent confirmed DSP delivery. Worker heartbeats and external alert delivery are not configured in this phase.
+
+
+## Phase 3.2 — Personal Distribution
+
+The product is now documented for a private single-owner artist workspace. Set `SINGLE_USER_MODE=true` and `SINGLE_USER_EMAIL` in the private production environment; the configured email can create the first account and registration closes after that account exists. The authenticated RouteNote handoff endpoint `GET /api/v1/distribution/songs/{song_id}/routenote-package` creates a ZIP with a compatible FLAC/MP3 master, 3000×3000 JPEG artwork and metadata reference sheets. This is a preparation package only: the artist must submit the release manually through RouteNote's website. No external DSP delivery is claimed. See `docs/PHASE_3_2_PERSONAL_DISTRIBUTION.md`.
