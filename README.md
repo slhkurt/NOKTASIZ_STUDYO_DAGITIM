@@ -194,3 +194,8 @@ Ayrıntılar: [Phase 2.2 dokümanı](docs/PHASE_2_2_ROYALTY_DISPUTES.md).
 - Platform profili silme API'si ve kullanıcı sahipliği regresyon testleri.
 - Platform doğrulaması yalnızca resmi platform sürecinde tamamlanır; uygulama doğrulanmış statüsü üretmez.
 - Profil fotoğrafı, kullanıcı e-postası değişikliği, KYC, IBAN ve gerçek ödeme/para transferi bu sürümde etkin değildir.
+
+
+## Phase 3.0 — Central Operations Overview
+
+Administrator-only read-only operations dashboard is available at `/admin/operations`. It reports API/database availability, media storage capacity, backup archive presence/age, internal distribution queue counts, failed job summaries, failed analytics imports, and recent distribution event metadata. The backend mounts the encrypted backup volume read-only for metadata inspection. Cryptographic backup verification remains the backup container healthcheck's responsibility. Queue state does not represent confirmed DSP delivery. Worker heartbeats and external alert delivery are not configured in this phase.
