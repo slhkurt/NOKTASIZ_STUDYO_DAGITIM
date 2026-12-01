@@ -120,10 +120,10 @@ function Studio({user,onLogout}){
   listSongRoyaltySplits(selectedSong).then(setRoyaltySplits).catch(()=>setRoyaltySplits([]));
   listRoyaltyInvitations(selectedSong).then(setRoyaltyInvitations).catch(()=>setRoyaltyInvitations([]));
   listSongRoyaltyDisputes(selectedSong).then(setRoyaltyDisputes).catch(()=>setRoyaltyDisputes([]));
-  listSongRoyaltyAgreementVersions(selectedSong).then(setRoyaltyAgreementVersions).catch(()=>setRoyaltyAgreementVersions([]));
   setSelectedDispute(null);
   setValidation(null);setReleaseReadiness(null);
  },[selectedSong,songs]);
+ useEffect(()=>{if(!selectedSong){setRoyaltyAgreementVersions([]);return;}listSongRoyaltyAgreementVersions(selectedSong).then(setRoyaltyAgreementVersions).catch(()=>setRoyaltyAgreementVersions([]));},[selectedSong,royaltySplits,royaltyInvitations]);
  const selected=useMemo(()=>songs.find(s=>String(s.id)===String(selectedSong)),[songs,selectedSong]);
  async function addArtist(e){
   e.preventDefault();setBusy(true);setError("");setNotice("");
