@@ -1,0 +1,15 @@
+name = "noktasiz-studyo-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "noktasiz-studyo-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+APP_ORIGIN = "https://47b68fd2.noktasiz-studyo-dagitim.pages.dev"
+TOKEN_ISSUER = "noktasiz-studyo"
+ACCESS_TOKEN_MINUTES = "20"
+REFRESH_TOKEN_DAYS = "14"
