@@ -68,7 +68,7 @@ async function handle(request:Request,env:Env){
   }
   if(path==="/system/version"&&request.method==="GET") return json({name:"NOKTASIZ STÜDYO / DAĞITIM",version:"cloudflare-auth-0.1"});
   if(path==="/auth/register"&&request.method==="POST"){
-    const body=await request.json<any>(), email=String(body.email||"").trim().toLowerCase(), password=String(body.password||"");
+    const body=await request.json(), email=String(body.email||"").trim().toLowerCase(), password=String(body.password||"");
     if(!email.includes("@")||password.length<12||password.length>128) return json({detail:"Geçerli e-posta ve en az 12 karakterli şifre gir."},422);
     if(!env.SINGLE_USER_EMAIL||email!==env.SINGLE_USER_EMAIL.trim().toLowerCase()) return json({detail:"Bu özel stüdyoya yalnızca izin verilen e-posta adresi kaydolabilir."},403);
     const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM users").first<any>();
@@ -85,14 +85,14 @@ async function handle(request:Request,env:Env){
     return json(userDto(user),201);
   }
   if(path==="/auth/verify-email"&&request.method==="POST"){
-    const body=await request.json<any>(), token=String(body.token||"");
+    const body=await request.json(), token=String(body.token||"");
     const row=await env.DB.prepare("SELECT id,user_id FROM email_action_tokens WHERE token_hash=? AND purpose='verify_email' AND used_at IS NULL AND expires_at>?").bind(await digest(token),nowIso()).first<any>();
     if(!row) return json({detail:"Bağlantı geçersiz veya süresi dolmuş."},400);
     await env.DB.batch([env.DB.prepare("UPDATE users SET is_verified=1,updated_at=? WHERE id=?").bind(nowIso(),row.user_id),env.DB.prepare("UPDATE email_action_tokens SET used_at=? WHERE id=?").bind(nowIso(),row.id)]);
     return json({message:"E-posta adresin doğrulandı. Artık giriş yapabilirsin.",is_verified:true});
   }
   if(path==="/auth/resend-verification"&&request.method==="POST"){
-    const body=await request.json<any>(),email=String(body.email||"").trim().toLowerCase();
+    const body=await request.json(),email=String(body.email||"").trim().toLowerCase();
     const user=await env.DB.prepare("SELECT id,email,is_verified FROM users WHERE email=? AND is_active=1").bind(email).first<any>();
     if(user&&!user.is_verified){
       const recent=await env.DB.prepare("SELECT id FROM email_action_tokens WHERE user_id=? AND purpose='verify_email' AND created_at>?").bind(user.id,new Date(Date.now()-60000).toISOString()).first();
@@ -101,7 +101,7 @@ async function handle(request:Request,env:Env){
     return json({message:"Adres kayıtlı ve doğrulama gerekiyorsa yeni bir bağlantı gönderilecektir."});
   }
   if(path==="/auth/login"&&request.method==="POST"){
-    const body=await request.json<any>(),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||"");
+    const body=await request.json(),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||"");
     const user=await env.DB.prepare("SELECT * FROM users WHERE email=? AND is_active=1").bind(email).first<any>();
     if(!user||!await verifyPassword(password,user.password_hash)) return json({detail:"E-posta veya şifre hatalı."},401);
     if(!user.is_verified) return json({detail:"Giriş yapmadan önce e-posta adresini doğrulamalısın."},403);
