@@ -145,6 +145,11 @@ def _is_in_cooldown(db: Session, user: User, purpose: str) -> bool:
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     email = payload.email.lower()
+    if settings.single_user_mode:
+        if not settings.single_user_email or email != settings.single_user_email.strip().lower():
+            raise HTTPException(status_code=403, detail="Bu stüdyo özel kullanım için yapılandırılmıştır; yalnızca izin verilen hesap kaydolabilir.")
+        if db.scalar(select(User.id).limit(1)):
+            raise HTTPException(status_code=403, detail="Özel stüdyo hesabı zaten oluşturulmuş. Yeni kayıt kapalıdır.")
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=409, detail="Bu e-posta adresi zaten kayıtlı.")
     if settings.app_env == "production" and (not settings.smtp_host or not settings.smtp_from_email):
@@ -165,6 +170,8 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)):
+    if settings.single_user_mode and (not settings.single_user_email or payload.email.strip().lower() != settings.single_user_email.strip().lower()):
+        raise HTTPException(status_code=401, detail="E-posta veya şifre hatalı.")
     user = db.scalar(select(User).where(User.email == payload.email.lower()))
     if not user or not verify_password(payload.password, user.password_hash) or not user.is_active:
         raise HTTPException(status_code=401, detail="E-posta veya şifre hatalı.")
