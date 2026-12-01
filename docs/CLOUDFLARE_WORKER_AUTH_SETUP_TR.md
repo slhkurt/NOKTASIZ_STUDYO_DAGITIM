@@ -19,8 +19,8 @@ Bu çalışma, mevcut FastAPI uygulamasının tamamının Cloudflare'a taşınd�
    ```
    `SINGLE_USER_EMAIL` yalnızca sahibin kayıt olmasına izin verir. `JWT_SECRET` için en az 32 rastgele karakter kullan. `RESEND_API_KEY` ve doğrulanmış gönderici adresi Resend hesabından alınır. Hiçbir gizli değeri GitHub'a veya sohbete koyma.
 6. Worker'ın varsayılan `workers.dev` URL'sini kopyala.
-7. Cloudflare Pages → noktasiz-studyo-dagitim → Settings → Variables and Secrets → Production bölümüne `VITE_API_BASE_URL` değişkenini ekle. Değer: `https://WORKER-ADRESIN.workers.dev/api/v1`.
-8. Pages projesinde yeni deployment başlat.
+7. Cloudflare Pages → noktasiz-studyo-dagitim → Settings → Variables and Secrets → Production bölümüne `API_ORIGIN` değişkenini ekle. Değer: `https://WORKER-ADRESIN.workers.dev`.
+8. Pages projesinde yeni deployment başlat. Frontend üretim API adresi otomatik olarak aynı kaynaklı `/api/v1` yolunu kullanır.
 
 ## İlk hesap
 
