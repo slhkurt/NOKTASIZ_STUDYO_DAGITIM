@@ -1,4 +1,4 @@
-# Production deployment scaffold — 1.3
+# Production deployment scaffold — updated for 2.7
 
 This repository now includes production-oriented Docker images and a Compose topology. This is a deployment scaffold, not a live deployment. A domain, TLS termination, SMTP credentials, secure secrets and a production host are still required.
 
@@ -27,8 +27,9 @@ The backend applies Alembic migrations at container startup. PostgreSQL and medi
 The frontend container exposes HTTP on `WEB_PORT` (default 8080). Put a maintained TLS reverse proxy or managed load balancer in front of it, configure HTTPS, and have it overwrite/forward `X-Forwarded-Proto: https`. Restrict direct public access to the container port so clients cannot spoof proxy headers. Enable HSTS at the TLS edge after HTTPS is verified.
 
 ## 4. Operations
-- Configure automated PostgreSQL backups and test restoration.
-- Back up the `media_data` volume; database backups alone do not include uploaded masters and artwork.
+- Phase 2.7 adds an encrypted PostgreSQL + `media_data` backup sidecar. Configure and monitor it as described in [Phase 2.7 backup and recovery](PHASE_2_7_BACKUP_RECOVERY.md).
+- Copy encrypted backups and matching HMAC files off-host; the Docker volume alone is not disaster recovery.
+- Perform a restore drill before accepting production artists and repeat it periodically.
 - Monitor container health, SMTP delivery, storage capacity and logs.
 - Keep PostgreSQL, Python, Node, Nginx and base images patched.
 - Use a secret manager and rotate credentials.
@@ -43,4 +44,4 @@ The frontend container exposes HTTP on `WEB_PORT` (default 8080). Put a maintain
 - Nginx applies basic browser security headers and proxies API traffic.
 
 ## 6. Not included
-No cloud account, domain, TLS certificate, SMTP account, external storage or production secrets have been connected. This PR does not deploy the app or claim production readiness certification.
+No cloud account, domain, TLS certificate, SMTP account, external storage or production secrets have been connected. The included backup sidecar stores encrypted backups in a local Docker volume only; off-host replication and a verified restore drill remain operator responsibilities. This PR does not deploy the app or claim production readiness certification.
