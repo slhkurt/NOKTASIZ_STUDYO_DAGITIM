@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-: "\${BACKUP_INTERVAL_SECONDS:=86400}"
+: "${BACKUP_INTERVAL_SECONDS:=86400}"
 if ! [[ "$BACKUP_INTERVAL_SECONDS" =~ ^[1-9][0-9]*$ ]]; then
   echo "BACKUP_INTERVAL_SECONDS must be a positive integer." >&2
   exit 1
