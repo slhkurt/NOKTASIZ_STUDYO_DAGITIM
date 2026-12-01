@@ -15,6 +15,8 @@ from app.models.song_rights import SongRights
 from app.models.song_rights_history import SongRightsHistory
 from app.models.song_royalty_split import SongRoyaltySplit
 from app.models.royalty_split_invitation import RoyaltySplitInvitation
+from app.models.royalty_agreement_version import RoyaltyAgreementVersion
+from app.services.royalty_agreements import record_royalty_agreement_version
 from app.models.song_asset import SongAsset
 from app.models.user import User
 from app.schemas.royalty_split import SongRoyaltySplitCreate
@@ -164,6 +166,8 @@ def create_song_royalty_split(song_id: int, payload: SongRoyaltySplitCreate, db:
         raise HTTPException(status_code=422, detail={"message": "Katkıcı ve bekleyen davet payları toplamı %100'ü aşamaz.", "current_share_bps": current, "reserved_invitation_share_bps": reserved, "remaining_share_bps": 10000 - current - reserved})
     row = SongRoyaltySplit(song_id=song_id, **payload.model_dump())
     db.add(row)
+    db.flush()
+    record_royalty_agreement_version(db, song_id, user.id, "split_created")
     db.commit()
     db.refresh(row)
     return {"id": row.id, "song_id": row.song_id, "beneficiary_name": row.beneficiary_name, "role": row.role, "share_bps": row.share_bps, "share_percent": f"{row.share_bps / 100:.2f}"}
@@ -176,7 +180,15 @@ def delete_song_royalty_split(song_id: int, split_id: int, db: Session = Depends
     if row is None:
         raise HTTPException(status_code=404, detail="Telif payı kaydı bulunamadı.")
     db.delete(row)
+    db.flush()
+    record_royalty_agreement_version(db, song_id, user.id, "split_deleted")
     db.commit()
+
+@router.get("/{song_id}/royalty-agreements/versions")
+def list_royalty_agreement_versions(song_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    owned_song(db, song_id, user)
+    rows = db.scalars(select(RoyaltyAgreementVersion).where(RoyaltyAgreementVersion.song_id == song_id).order_by(RoyaltyAgreementVersion.version_number.desc()))
+    return [{"id": row.id, "song_id": row.song_id, "version_number": row.version_number, "changed_by": row.changed_by, "change_type": row.change_type, "snapshot": row.snapshot, "created_at": row.created_at.isoformat()} for row in rows]
 
 @router.post("/{song_id}/rights", response_model=RightsResponse, status_code=status.HTTP_201_CREATED)
 def accept_song_rights(song_id: int, payload: RightsAcceptance, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
