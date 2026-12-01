@@ -135,7 +135,7 @@ function Studio({user,onLogout}){
  }
  async function saveArtistDetails(e){
   e.preventDefault();if(!selectedArtist)return;setBusy(true);setError("");setNotice("");
-  try{const updated=await updateArtist(selectedArtist,artistDetails);setArtists(current=>current.map(item=>item.id===updated.id?updated:item));setNotice("Sanatçı profili güncellendi.");}
+  try{const updated=await updateArtist(selectedArtist,{...artistDetails,biography:artistDetails.biography.trim()||null,genre:artistDetails.genre.trim()||null,country:artistDetails.country.trim().toUpperCase()||null,language:artistDetails.language.trim()||null});setArtists(current=>current.map(item=>item.id===updated.id?updated:item));setNotice("Sanatçı profili güncellendi.");}
   catch(e){setError(explain(e));}finally{setBusy(false);}
  }
  async function removeArtist(){
