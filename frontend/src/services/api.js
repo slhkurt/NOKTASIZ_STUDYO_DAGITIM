@@ -133,3 +133,5 @@ export async function getRoyaltyDispute(disputeId){const {data}=await api.get(`/
 export async function respondRoyaltyDispute(disputeId,message){const {data}=await api.post(`/royalty-disputes/${disputeId}/respond`,{message});return data;}
 export async function resolveRoyaltyDispute(disputeId,resolution){const {data}=await api.post(`/royalty-disputes/${disputeId}/resolve`,{resolution});return data;}
 export async function withdrawRoyaltyDispute(disputeId){const {data}=await api.post(`/royalty-disputes/${disputeId}/withdraw`);return data;}
+
+export async function listSongRoyaltyAgreementVersions(songId){const {data}=await api.get(`/songs/${songId}/royalty-agreements/versions`);return data;}
